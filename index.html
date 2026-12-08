@@ -8,7 +8,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-</head>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg"></head>
 <body class="theme-paper">
 
     <!-- الشريط العلوي -->
@@ -137,5 +138,9 @@
     <div id="toast" class="toast">تم حفظ علامة القراءة</div>
 
     <script src="app.js"></script>
-</body>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script></body>
 </html>

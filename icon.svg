@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#185c46" />
+  <rect x="36" y="36" width="440" height="440" rx="85" fill="none" stroke="#d4af37" stroke-width="10" />
+  <path d="M130 140 C190 120, 240 135, 256 155 C272 135, 322 120, 382 140 L382 370 C322 350, 272 365, 256 385 C240 365, 190 350, 130 370 Z" fill="#fcf6e8" stroke="#d4af37" stroke-width="8" />
+  <line x1="256" y1="155" x2="256" y2="385" stroke="#d4af37" stroke-width="6" />
+  <text x="256" y="445" font-family="Arial, sans-serif" font-size="38" font-weight="bold" fill="#fcf6e8" text-anchor="middle">المصحف</text>
+</svg>

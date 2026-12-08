@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مصحف المدينة - قراءة وتسميع وتجويد</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-paper">
+
+    <!-- الشريط العلوي -->
+    <header class="app-header">
+        <div class="header-title">
+            <button id="menu-btn" class="icon-btn" title="فهرس السور">☰</button>
+            <h1 id="current-surah-title">سُورَةُ ٱلْفَاتِحَةِ</h1>
+        </div>
+        <div class="header-controls">
+            <button id="recite-mode-btn" class="icon-btn" title="وضع التسميع الغيبي">👁️ تسميع</button>
+            <button id="mic-btn" class="icon-btn mic-btn" title="تسميع بالصوت (الميكروفون)">🎤 ابدأ التسميع</button>
+            <button id="tajweed-guide-btn" class="icon-btn" title="أحكام التجويد ومخارج الحروف">📖 تجويد</button>
+            <button id="bookmark-go-btn" class="icon-btn" title="الذهاب لآخر علامة">🔖</button>
+            <button id="font-decrease" class="icon-btn" title="تصغير الخط">أ-</button>
+            <button id="font-increase" class="icon-btn" title="تكبير الخط">أ+</button>
+            <button id="theme-toggle" class="icon-btn" title="تغيير المظهر">🌓</button>
+        </div>
+    </header>
+
+    <!-- شريط تنبيه وضع التسميع والميكروفون -->
+    <div id="recite-banner" class="recite-banner hidden">
+        <span id="recite-status-text">وضع التسميع مُفعّل: اضغط على الآية أو استخدم الميكروفون 🎤</span>
+        <button id="reveal-all-btn" class="small-btn">إظهار الكل</button>
+    </div>
+
+    <!-- صندوق عرض ما يلتقطه الميكروفون مباشرة -->
+    <div id="speech-live-box" class="speech-live-box hidden">
+        <span class="pulse-dot"></span>
+        <span id="speech-transcript">جاري الاستماع لتلاوتك... اقرأ الآن</span>
+    </div>
+
+    <!-- القائمة الجانبية لفهرس السور -->
+    <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h2>فهرس السور (114)</h2>
+            <button id="close-sidebar" class="icon-btn">✕</button>
+        </div>
+        <div class="search-box">
+            <input type="text" id="surah-search" placeholder="ابحث باسم السورة...">
+        </div>
+        <ul id="surah-list" class="surah-list"></ul>
+    </aside>
+
+    <div id="overlay" class="overlay"></div>
+
+    <!-- منطقة قراءة المصحف -->
+    <main class="quran-container">
+        <div class="surah-banner">
+            <h2 id="banner-surah-name">سُورَةُ ٱلْفَاتِحَةِ</h2>
+            <p id="banner-surah-info">مكية - آياتها 7</p>
+            <small class="hint-text">اضغط على أي آية للتفسير الميسر • أو فعّل الميكروفون للتسميع الصوتي</small>
+        </div>
+
+        <div id="bismillah" class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+
+        <div id="ayahs-container" class="ayahs-text">
+            <div class="loader">جاري تحميل الآيات...</div>
+        </div>
+
+        <div class="surah-navigation">
+            <button id="prev-surah" class="nav-btn">السورة السابقة</button>
+            <button id="save-bookmark-btn" class="nav-btn primary">حفظ علامة هنا 🔖</button>
+            <button id="next-surah" class="nav-btn">السورة التالية</button>
+        </div>
+    </main>
+
+    <!-- نافذة التفسير الميسر -->
+    <div id="tafsir-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="tafsir-title">التفسير الميسر</h3>
+                <button id="close-tafsir" class="icon-btn">✕</button>
+            </div>
+            <div class="modal-body">
+                <p id="tafsir-ayah-text" class="modal-ayah"></p>
+                <hr class="divider">
+                <p id="tafsir-body-text" class="modal-text">جاري تحميل التفسير...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة مخارج الحروف وأحكام التجويد -->
+    <div id="tajweed-modal" class="modal hidden">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3>دليل التجويد ومخارج الحروف</h3>
+                <button id="close-tajweed" class="icon-btn">✕</button>
+            </div>
+            <div class="modal-body tajweed-guide">
+                <div class="guide-section">
+                    <h4>1. مخارج الحروف الرئيسية (خمسة مخارج عامة)</h4>
+                    <ul>
+                        <li><strong>الجوف:</strong> الخلاء داخل الحلق والفم، وتخرج منه حروف المد الثلاثة (ا، و، ي).</li>
+                        <li><strong>الحلق:</strong> أقصى الحلق (ء، هـ)، وسط الحلق (ع، ح)، أدنى الحلق (غ، خ).</li>
+                        <li><strong>اللسان:</strong> ويحتوي على 10 مخارج تخرج منها 18 حرفاً (مثل: ق، ك، ج، ش، ي، ض، ل، ن، ر، ط، د، ت، ص، س، ز، ظ، ذ، ث).</li>
+                        <li><strong>الشفتان:</strong> وتخرج منهما 4 حروف: (ف) من بطن الشفة السفلى مع أطراف الثنايا العليا، و(ب، م، و) من الشفتين معاً.</li>
+                        <li><strong>الخيشوم:</strong> أقصى الأنف، وتخرج منه صفة <strong>الغُنّة</strong> المصاحبة للنون والميم.</li>
+                    </ul>
+                </div>
+                <div class="guide-section">
+                    <h4>2. أحكام النون الساكنة والتنوين</h4>
+                    <ul>
+                        <li><strong>الإظهار الحلقي:</strong> نطق النون بوضوح إذا جاء بعدها (ء، هـ، ع، ح، غ، خ).</li>
+                        <li><strong>الإدغام:</strong> دمج النون في الحرف التالي (مجموعة في كلمة: <strong>يرملون</strong>)، وينقسم لإدغام بغنة (ينمو) وبدون غنة (ل، ر).</li>
+                        <li><strong>الإقلاب:</strong> قلب النون ميماً مخفاة بغنة إذا جاء بعدها حرف <strong>(ب)</strong>.</li>
+                        <li><strong>الإخفاء الحقيقي:</strong> النطق بالنون بحالة بين الإظهار والإدغام مع غنة عند باقي الحروف (15 حرفاً).</li>
+                    </ul>
+                </div>
+                <div class="guide-section">
+                    <h4>3. القلقلة وأحكام المد</h4>
+                    <ul>
+                        <li><strong>حروف القلقلة (قطب جد):</strong> اهتزاز الصوت عند النطق بأحد هذه الحروف ساكناً.</li>
+                        <li><strong>المد الطبيعي:</strong> يُمد بمقدار حركتين (مثل: قَالَ، يَقُولُ، قِيلَ).</li>
+                        <li><strong>المد المتصل والمنفصل:</strong> يُمد 4 أو 5 حركات إذا جاء بعد حرف المد همزة.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- زرار واتساب العائم لمتابعة التسميع مع الشيوخ -->
+    <button id="whatsapp-btn" class="whatsapp-fab" title="تواصل مع شيخ لمتابعة التسميع عبر زوم">
+        💬 تسميع مع شيخ (واتساب)
+    </button>
+
+    <div id="toast" class="toast">تم حفظ علامة القراءة</div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,17 +1,15 @@
 {
-  "name": "مصحف التسميع والحفظ",
-  "short_name": "المصحف",
-  "start_url": "./index.html",
+  "name": "مصحف الحفظ والتسميع",
+  "short_name": "مصحف الحفظ",
+  "start_url": "./index.html?v=10",
   "display": "standalone",
-  "background_color": "#fcf6e8",
-  "theme_color": "#185c46",
-  "orientation": "portrait",
+  "background_color": "#163326",
+  "theme_color": "#163326",
   "icons": [
     {
       "src": "icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/svg+xml"
     }
   ]
 }

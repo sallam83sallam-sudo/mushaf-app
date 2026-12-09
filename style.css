@@ -26,11 +26,9 @@ body {
   user-select: none;
 }
 
-/* وضع القراءة بالضغطة الطويلة */
 body.focus-mode .top-bar,
 body.focus-mode .bottom-bar { display: none !important; }
 
-/* الشريط العلوي */
 .top-bar {
   display: flex;
   align-items: center;
@@ -52,7 +50,7 @@ body.focus-mode .bottom-bar { display: none !important; }
 }
 .page-meta { font-size: 0.95rem; font-weight: bold; color: #f7e7b4; }
 
-/* الشريط الكريمي الخفيف للتحديد المستمر */
+/* الشريط الكريمي الخفيف مع خانة التحديد الرقمي */
 .creamy-bar {
   background: var(--creamy-bg);
   border-bottom: 1.5px solid var(--creamy-border);
@@ -65,13 +63,35 @@ body.focus-mode .bottom-bar { display: none !important; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
   font-size: 0.82rem;
   font-weight: bold;
   color: #5c4318;
 }
 body.theme-night .creamy-info { color: #f0d79c; }
+
+.range-inputs-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #f6ead2;
+  padding: 2px 7px;
+  border-radius: 14px;
+  border: 1px solid #d8be8a;
+}
+.range-num-input {
+  width: 48px;
+  padding: 2px 4px;
+  border: 1px solid #cbb389;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: bold;
+  background: #fff;
+  color: #1e3d2f;
+}
 .creamy-chip {
   background: #f3e5c8;
   color: #4a3510;
@@ -79,13 +99,20 @@ body.theme-night .creamy-info { color: #f0d79c; }
   border-radius: 12px;
   padding: 2px 8px;
   font-size: 0.76rem;
+  font-weight: bold;
   cursor: pointer;
+}
+.creamy-chip.active-chip {
+  background: var(--olive-dark);
+  color: #fff;
+  border-color: var(--olive-dark);
 }
 .creamy-actions {
   display: flex;
   align-items: center;
   gap: 5px;
   overflow-x: auto;
+  padding-bottom: 2px;
 }
 .creamy-btn {
   background: #fff;
@@ -93,7 +120,7 @@ body.theme-night .creamy-info { color: #f0d79c; }
   border: 1px solid #d8c39e;
   border-radius: 14px;
   padding: 4px 10px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -107,15 +134,16 @@ body.theme-night .creamy-info { color: #f0d79c; }
   font-weight: bold;
   cursor: pointer;
   margin-right: auto;
+  flex-shrink: 0;
 }
 
-/* منطقة عرض الصفحة */
 .mushaf-viewport {
   flex: 1;
   overflow-y: auto;
   padding: 10px 12px;
   display: flex;
   justify-content: center;
+  scroll-behavior: smooth;
 }
 .mushaf-page-frame {
   width: 100%;
@@ -156,7 +184,7 @@ body.theme-night .basmala { color: #e2c572; }
   border-radius: 5px;
   padding: 1px 2px;
   cursor: pointer;
-  transition: background 0.1s;
+  transition: background 0.12s;
 }
 .ayah-span.selected { background: var(--sel-highlight); }
 .ayah-span.playing { background: var(--playing-highlight); border-bottom: 2px solid #2e7d32; }
@@ -167,7 +195,6 @@ body.theme-night .basmala { color: #e2c572; }
   font-weight: bold;
 }
 
-/* وضع التسميع الغيبي */
 body.blind-mode .ayah-text-body {
   color: transparent;
   background: rgba(184, 134, 11, 0.14);
@@ -178,7 +205,6 @@ body.blind-mode .ayah-span.revealed .ayah-text-body {
   background: transparent;
 }
 
-/* الشريط السفلي الواضح */
 .bottom-bar {
   background: var(--creamy-bg);
   border-top: 1.5px solid var(--creamy-border);
@@ -217,9 +243,15 @@ body.blind-mode .ayah-span.revealed .ayah-text-body {
   border: 1px solid #cbb389;
   border-radius: 14px;
   padding: 4px 10px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: bold;
+  white-space: nowrap;
   cursor: pointer;
+}
+.mode-badge.quran-all {
+  background: var(--olive-dark);
+  color: #f9e8b2;
+  border-color: var(--olive-dark);
 }
 .quick-tools-row {
   display: flex;
@@ -246,7 +278,6 @@ body.blind-mode .ayah-span.revealed .ayah-text-body {
 }
 body.theme-night .page-num-pill { color: #f0d79c; }
 
-/* الفهرس الأفقي والنوافذ */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -351,7 +382,6 @@ body.theme-night .juz-title { color: #f0d79c; }
 .progress-track { height: 12px; background: #e0d4bc; border-radius: 8px; overflow: hidden; margin: 10px 0; }
 .progress-fill { height: 100%; background: var(--olive-dark); width: 1%; }
 
-/* النوافذ الوسطى والتحميل */
 .center-dialog, .init-loader {
   position: fixed;
   inset: 0;

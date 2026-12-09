@@ -21,12 +21,19 @@
   <!-- الشريط الكريمي الخفيف عند تحديد الآيات -->
   <div id="ayah-action-bar" class="creamy-bar hidden">
     <div class="creamy-info">
-      <span id="selected-range-label">تم تحديد: الفاتحة (1)</span>
-      <button id="select-whole-surah-btn" class="creamy-chip">تحديد السورة كاملة</button>
-      <button id="extend-to-page-end-btn" class="creamy-chip">تحديد لنهاية الصفحة</button>
+      <span id="selected-range-label">محدد: الفاتحة (1)</span>
+      <div class="range-inputs-box">
+        <span>من</span>
+        <input type="number" id="range-from-input" class="range-num-input" min="1" placeholder="1" />
+        <span>إلى</span>
+        <input type="number" id="range-to-input" class="range-num-input" min="1" placeholder="100" />
+        <button id="apply-num-range-btn" class="creamy-chip active-chip">تحديد</button>
+      </div>
     </div>
     <div class="creamy-actions">
       <button id="act-play-range" class="creamy-btn primary">▶ تلاوة المحدد</button>
+      <button id="select-whole-surah-btn" class="creamy-btn">السورة كاملة</button>
+      <button id="extend-to-page-end-btn" class="creamy-btn">لنهاية الصفحة</button>
       <button id="act-tafsir" class="creamy-btn">📖 التفسير</button>
       <button id="act-tasmee" class="creamy-btn">🎤 تسميع</button>
       <button id="act-bookmark" class="creamy-btn">🔖 حفظ</button>
@@ -55,7 +62,7 @@
     <div class="player-row">
       <button id="play-pause-btn" class="play-main-btn" title="تشغيل / إيقاف">▶</button>
       <select id="reciter-select" class="reciter-select" title="اختر القارئ"></select>
-      <button id="mode-toggle-btn" class="mode-badge" title="وضع التلاوة">آيات</button>
+      <button id="mode-toggle-btn" class="mode-badge" title="تبديل نطاق التلاوة">آيات</button>
       <button id="repeat-btn" class="tool-mini-btn" title="تكرار">🔁 1</button>
     </div>
     <div class="quick-tools-row">
@@ -82,18 +89,15 @@
         <button class="h-tab" data-tab="tab-khatma">🏆 الختمة</button>
       </div>
 
-      <!-- تبويب السور -->
       <div id="tab-surahs" class="tab-pane active">
         <input type="text" id="surah-search" class="search-input" placeholder="ابحث باسم السورة..." />
         <div id="surahs-list" class="scroll-list"></div>
       </div>
 
-      <!-- تبويب الأجزاء والأحزاب والأرباع -->
       <div id="tab-juz" class="tab-pane hidden">
         <div id="juz-list" class="scroll-list"></div>
       </div>
 
-      <!-- تبويب المراجعات والتسميع والتسجيل -->
       <div id="tab-reviews" class="tab-pane hidden">
         <div class="review-tools-box">
           <button id="open-voice-rec-btn" class="action-card-btn">🎙️ تسجيل صوتي ومقارنة</button>
@@ -103,7 +107,6 @@
         <div id="bookmarks-list" class="scroll-list"></div>
       </div>
 
-      <!-- تبويب الختمة -->
       <div id="tab-khatma" class="tab-pane hidden">
         <div class="khatma-card">
           <h4>متابعة وردك في المصحف</h4>

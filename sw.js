@@ -1,18 +1,18 @@
-const CACHE_NAME = 'mushaf-offline-v4';
-const CORE_ASSETS = [
+const CACHE_NAME = 'mushaf-offline-v5';
+const ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
-  './icon.svg',
-  './manifest.json'
+  './manifest.json',
+  './icon.svg'
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS))
-  );
   self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+  );
 });
 
 self.addEventListener('activate', (event) => {

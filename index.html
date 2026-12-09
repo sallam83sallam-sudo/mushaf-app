@@ -3,129 +3,289 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#1e3f20" />
-  <title>المصحف المعلم والمسمّع</title>
+  <meta name="theme-color" content="#2d3b2d" />
+  <title>المصحف المعلم والمسمّع - مصحف المدينة</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Cairo:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="theme-paper">
 
-  <!-- الشريط العلوي -->
-  <header id="top-bar" class="top-bar">
-    <div class="header-row">
-      <button id="menu-btn" class="icon-btn" title="فهرس السور">☰</button>
-      <div class="surah-title-wrap">
-        <h1 id="current-surah-title">سُورَةُ الْفَاتِحَةِ</h1>
-        <span id="page-indicator-badge" class="badge online">ص ١</span>
-      </div>
-      <button id="fullscreen-btn" class="gold-pill-btn">📖 وضع القراءة</button>
-    </div>
+  <!-- العلامة المرجعية الحمراء أعلى يمين الصفحة -->
+  <div id="top-bookmark-ribbon" class="bookmark-ribbon hidden" title="صفحة محفوظة"></div>
 
-    <!-- شريط الأدوات -->
-    <div class="controls-bar">
-      <button id="reciter-modal-btn" class="control-btn">🎧 القارئ</button>
-      <button id="tajweed-toggle-btn" class="control-btn active">🎨 التجويد</button>
-      <button id="tajweed-guide-btn" class="control-btn">📘 الدليل</button>
-      <button id="mode-toggle-btn" class="control-btn">👁️ وضع التسميع</button>
-      <button id="mic-btn" class="control-btn mic-idle">🎤 سمّع بصوتك</button>
-      <div class="font-controls">
-        <button id="font-dec-btn" class="control-btn small-btn">أ-</button>
-        <button id="font-inc-btn" class="control-btn small-btn">أ+</button>
-        <button id="theme-toggle-btn" class="control-btn small-btn" title="تغيير الإضاءة">🌓</button>
-        <button id="bookmark-save-btn" class="control-btn small-btn" title="حفظ علامة">🔖+</button>
-        <button id="bookmark-go-btn" class="control-btn small-btn" title="الذهاب للعلامة">🔖</button>
-      </div>
-    </div>
-
-    <!-- شريط التحكم في التلاوة المتصلة -->
-    <div class="audio-bar">
-      <div class="audio-range-inputs">
-        <label>من آية <input type="number" id="from-ayah-input" min="1" value="1" /></label>
-        <label>إلى <input type="number" id="to-ayah-input" min="1" value="7" /></label>
-        <label class="repeat-label"><input type="checkbox" id="repeat-range-chk" /> تكرار</label>
-      </div>
-      <div class="audio-actions">
-        <button id="play-page-btn" class="play-btn">▶ تلاوة الصفحة</button>
-        <button id="play-range-btn" class="play-btn secondary-play">▶ المدى</button>
-        <button id="stop-audio-btn" class="stop-btn hidden">⏹ إيقاف</button>
-      </div>
-    </div>
-
-    <!-- شريط التسميع الصوتي المباشر -->
-    <div id="speech-live-box" class="speech-live-box hidden">
-      <div class="speech-status">
-        <span class="pulse-dot"></span>
-        <span id="speech-status-text">جاري الاستماع لتلاوتك...</span>
-      </div>
-      <p id="speech-transcript" class="speech-transcript">اقرأ الآية بصوت واضح...</p>
-    </div>
-  </header>
-
-  <!-- القائمة الجانبية للسور والأجزاء -->
-  <aside id="sidebar" class="sidebar">
-    <div class="sidebar-header">
-      <h2>فهرس السور (١١٤)</h2>
-      <button id="close-sidebar-btn" class="icon-btn">✕</button>
-    </div>
-    <div class="search-box">
-      <input type="text" id="surah-search" placeholder="ابحث باسم السورة أو رقم الصفحة..." />
-    </div>
-    <ul id="surah-list" class="surah-list"></ul>
-  </aside>
-  <div id="overlay" class="overlay"></div>
-
-  <!-- حاوية صفحات المصحف الأفقية (السحب من اليمين لليسار) -->
+  <!-- منطقة عرض صفحات المصحف بالتقليب الأفقي (RTL) -->
   <main id="mushaf-viewport" class="mushaf-viewport">
-    <div id="pages-track" class="pages-track">
-      <!-- يتم حقن الصفحات ديناميكياً هنا للتقليب الأفقي السلس -->
+    <div id="mushaf-slider" class="mushaf-slider">
+      <div id="page-container" class="mushaf-page">
+        <div class="loading-spinner">جاري تحميل الصفحة...</div>
+      </div>
     </div>
   </main>
 
-  <!-- زر الخروج من وضع القراءة الكاملة -->
-  <button id="exit-fullscreen-btn" class="exit-fs-fab hidden">✕ إظهار الأدوات</button>
+  <!-- شريط التذييل السفلي النحيف جداً (سورة | صفحة | جزء) -->
+  <footer id="thin-footer" class="thin-footer">
+    <span id="footer-surah">سورة الفاتحة</span>
+    <span id="footer-page" class="footer-page-num">1</span>
+    <span id="footer-juz">جزء 1</span>
+  </footer>
 
-  <!-- مشغل الصوت العائم المصغر أثناء وضع القراءة -->
-  <div id="mini-player-pill" class="mini-player-pill hidden">
-    <button id="mini-play-pause-btn" class="mini-btn">⏸</button>
-    <span id="mini-reciter-name">الشيخ الحصري</span>
+  <!-- الكبسولة العائمة السفلية الشفافة (Floating Pill) -->
+  <div id="floating-pill" class="floating-pill">
+    <!-- الوضع المضغوط (قبل التشغيل) -->
+    <div id="pill-compact" class="pill-compact">
+      <button id="pill-play-btn" class="pill-icon-btn" title="تشغيل">▶</button>
+      <div id="pill-reciter-trigger" class="pill-reciter-info">
+        <img id="pill-reciter-img" src="" alt="" class="reciter-avatar-sm" />
+        <span id="pill-reciter-name">فارس عباد (حفص)</span>
+      </div>
+      <button id="pill-settings-btn" class="pill-icon-btn" title="لوحة التحكم">⚙️</button>
+    </div>
+
+    <!-- الوضع الموسّع (أثناء التشغيل) -->
+    <div id="pill-expanded" class="pill-expanded hidden">
+      <button id="pill-prev-btn" class="pill-icon-btn" title="السابق">⏮</button>
+      <button id="pill-stop-btn" class="pill-icon-btn" title="إيقاف">⏹</button>
+      <button id="pill-pause-btn" class="pill-icon-btn" title="إيقاف مؤقت / استئناف">⏸</button>
+      <button id="pill-next-btn" class="pill-icon-btn" title="التالي">⏭</button>
+      <img id="pill-reciter-img-exp" src="" alt="" class="reciter-avatar-sm" />
+      <button id="pill-settings-btn-exp" class="pill-icon-btn" title="الإعدادات">⚙️</button>
+    </div>
   </div>
 
-  <!-- نافذة اختيار القارئ -->
-  <div id="reciter-modal" class="modal hidden">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>🎧 اختر القارئ</h3>
-        <button id="close-reciter-modal" class="icon-btn">✕</button>
+  <!-- القائمة الدائرية العائمة عند لمس أي آية (Radial Action Menu) -->
+  <div id="radial-overlay" class="radial-overlay hidden">
+    <div id="radial-menu" class="radial-menu">
+      <button class="radial-btn r-play" data-action="play-from" title="تشغيل من هذه الآية">▶</button>
+      <button class="radial-btn r-bookmark" data-action="bookmark" title="علامة مرجعية">🔖</button>
+      <button class="radial-btn r-tafsir" data-action="tafsir" title="التفسير الميسر">📖</button>
+      <button class="radial-btn r-copy" data-action="copy" title="نسخ الآية">📋</button>
+      <button class="radial-btn r-share" data-action="share" title="مشاركة">🔗</button>
+      <button class="radial-btn r-recite" data-action="recite" title="تسميع الآية">💬</button>
+      <button id="radial-close-btn" class="radial-center-close" title="إغلاق">✕</button>
+    </div>
+  </div>
+
+  <!-- لوحة التحكم السفلية المنسدلة (Bottom Sheet) -->
+  <div id="bottom-sheet-backdrop" class="sheet-backdrop hidden"></div>
+  <section id="bottom-sheet" class="bottom-sheet hidden">
+    <div class="sheet-drag-handle"></div>
+    <button id="close-sheet-btn" class="sheet-close-x">✕</button>
+
+    <!-- شريط معلومات الصفحة أعلى اللوحة -->
+    <div class="sheet-meta-bar">
+      <span id="sheet-surah">سورة الفاتحة</span>
+      <strong id="sheet-page">1</strong>
+      <span id="sheet-juz-hizb">جزء 1 ، حزب 1</span>
+    </div>
+
+    <!-- التبويبات الرئيسية الثلاثة -->
+    <div class="sheet-tabs">
+      <button class="sheet-tab active" data-tab="tab-recitation">🎧 التلاوة</button>
+      <button class="sheet-tab" data-tab="tab-display">📖 العرض</button>
+      <button class="sheet-tab" data-tab="tab-more">••• المزيد</button>
+    </div>
+
+    <!-- تبويب 1: التلاوة -->
+    <div id="tab-recitation" class="sheet-tab-content active">
+      <div id="open-reciters-modal" class="reciter-selector-card">
+        <span class="chevron-down">⌄</span>
+        <div class="reciter-selector-text">
+          <strong id="sheet-reciter-title">فارس عباد (حفص - متصل)</strong>
+          <small id="sheet-reciter-mode">حفص</small>
+        </div>
+        <img id="sheet-reciter-avatar" src="" alt="" class="reciter-avatar-md" />
       </div>
-      <div id="reciters-list" class="reciters-grid"></div>
+
+      <!-- صف أزرار التحكم الأساسية -->
+      <div class="control-grid-4">
+        <button id="ctrl-prev" class="ctrl-box"><span>⏮</span><small>السابق</small></button>
+        <button id="ctrl-play" class="ctrl-box primary"><span>▶</span><small>تشغيل</small></button>
+        <button id="ctrl-stop" class="ctrl-box"><span>⏹</span><small>إيقاف</small></button>
+        <button id="ctrl-next" class="ctrl-box"><span>⏭</span><small>التالي</small></button>
+      </div>
+
+      <!-- صف أدوات الحفظ والتكرار -->
+      <div class="control-grid-4">
+        <button id="ctrl-pause-gap" class="ctrl-box"><span id="gap-val">0 ث</span><small>فاصل زمني</small></button>
+        <button id="ctrl-speed" class="ctrl-box"><span id="speed-val">1.0x</span><small>سرعة التلاوة</small></button>
+        <button id="ctrl-repeat-ayah" class="ctrl-box"><span id="rep-ayah-val">0</span><small>تكرار الآية</small></button>
+        <button id="ctrl-repeat-range" class="ctrl-box"><span>🔁</span><small>تكرار المقطع</small></button>
+      </div>
+
+      <!-- أزرار تسجيل صوت المستخدم والاستماع إليه -->
+      <div class="record-row">
+        <button id="btn-record-voice" class="record-btn">🎙️ تسجيل</button>
+        <button id="btn-play-recording" class="record-btn secondary" disabled>🎧 استمع تسجيلك</button>
+      </div>
+    </div>
+
+    <!-- تبويب 2: العرض -->
+    <div id="tab-display" class="sheet-tab-content">
+      <div class="display-option-row">
+        <span>حجم خط المصحف</span>
+        <div class="font-size-controls">
+          <button id="font-dec" class="mini-btn">أ-</button>
+          <span id="font-size-label">100%</span>
+          <button id="font-inc" class="mini-btn">أ+</button>
+        </div>
+      </div>
+      <div class="display-option-row">
+        <span>ألوان أحكام التجويد</span>
+        <input type="checkbox" id="toggle-tajweed" checked class="switch-input" />
+      </div>
+      <div class="display-option-row">
+        <span>دليل ألوان التجويد</span>
+        <button id="btn-tajweed-guide" class="mini-btn">عرض الدليل</button>
+      </div>
+      <div class="display-option-row">
+        <span>وضع التسميع (إخفاء الآيات)</span>
+        <input type="checkbox" id="toggle-memorize-mode" class="switch-input" />
+      </div>
+      <div class="display-option-row">
+        <span>الوضع الليلي المريح</span>
+        <input type="checkbox" id="toggle-dark-mode" class="switch-input" />
+      </div>
+    </div>
+
+    <!-- تبويب 3: المزيد (الفهرس، المرجعيات، التسميع) -->
+    <div id="tab-more" class="sheet-tab-content">
+      <div class="more-grid">
+        <button id="btn-open-index" class="more-card">📚 الفهرس والأجزاء</button>
+        <button id="btn-save-bookmark" class="more-card">🔖 حفظ علامة هنا</button>
+        <button id="btn-goto-bookmark" class="more-card">📍 الذهاب للعلامة</button>
+        <button id="btn-speech-test" class="more-card">🎤 التسميع الذكي</button>
+        <button id="btn-whatsapp-sheikh" class="more-card full-width">💬 التسميع المباشر مع شيخ (واتساب)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- نافذة اختيار القراء (متصل | آيات | السور) -->
+  <div id="reciters-modal" class="full-modal hidden">
+    <div class="modal-header-bar">
+      <button id="close-reciters-modal" class="circle-close">✕</button>
+      <div class="segmented-tabs">
+        <button class="seg-btn active" data-rmode="continuous">متصل</button>
+        <button class="seg-btn" data-rmode="ayah">آيات</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <label class="checkbox-label">
+        <input type="checkbox" id="filter-downloaded-only" />
+        <span>إظهار المحمّل فقط</span>
+      </label>
+    </div>
+    <div id="reciters-list" class="reciters-list"></div>
+  </div>
+
+  <!-- قائمة "الاستماع إلى؟" السريعة -->
+  <div id="listen-scope-modal" class="center-dialog hidden">
+    <div class="dialog-card">
+      <h3>الاستماع إلى؟</h3>
+      <ul class="scope-list">
+        <li data-scope="ayah" id="scope-ayah-label">آية 1</li>
+        <li data-scope="page" id="scope-page-label">صفحة 1</li>
+        <li data-scope="surah" id="scope-surah-label">سورة الفاتحة</li>
+        <li data-scope="surah-from" id="scope-surah-from-label">سورة الفاتحة من الآية 1</li>
+        <li data-scope="juz" id="scope-juz-label">الجزء 1</li>
+        <li data-scope="quran">القرآن كاملاً من هنا</li>
+        <li data-scope="custom" class="scope-custom-item">⚙️ مخصص (تحديد البدء والانتهاء)</li>
+      </ul>
+      <button id="close-scope-modal" class="dialog-cancel-btn">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة تكرار المقطع المخصص (Custom Range Loop) -->
+  <div id="custom-range-modal" class="center-dialog hidden">
+    <div class="dialog-card">
+      <h3>تكرار مقطع مخصص</h3>
+      <div class="range-group">
+        <label>تحديد البدء</label>
+        <div class="range-selects">
+          <select id="range-start-surah"></select>
+          <select id="range-start-ayah"></select>
+        </div>
+      </div>
+      <div class="range-group">
+        <label>تحديد الانتهاء</label>
+        <div class="range-selects">
+          <select id="range-end-surah"></select>
+          <select id="range-end-ayah"></select>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button id="cancel-custom-range" class="dialog-cancel-btn">إلغاء</button>
+        <button id="start-custom-range" class="dialog-confirm-btn">تشغيل وتكرار</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- شاشة الفهرس الشامل (الأجزاء | السور | المرجعيات | الختمات | الملاحظات) -->
+  <div id="index-modal" class="full-modal hidden">
+    <div class="purple-top-bar">
+      <button id="close-index-modal" class="white-icon-btn">✕</button>
+      <h3>فهرس المصحف الشريف</h3>
+      <span></span>
+    </div>
+    <div class="index-tabs">
+      <button class="idx-tab active" data-idx="juz">الأجزاء</button>
+      <button class="idx-tab" data-idx="surahs">السور</button>
+      <button class="idx-tab" data-idx="bookmarks">المرجعيات</button>
+      <button class="idx-tab" data-idx="khatmah">الختمات</button>
+      <button class="idx-tab" data-idx="notes">الملاحظات</button>
+    </div>
+    <div class="index-search-box">
+      <input type="text" id="index-search-input" placeholder="🔍 بحث باسم السورة أو رقم الصفحة..." />
+    </div>
+    <div id="index-content-list" class="index-content-list"></div>
+  </div>
+
+  <!-- نافذة التفسير الميسر والملاحظات -->
+  <div id="tafsir-modal" class="center-dialog hidden">
+    <div class="dialog-card">
+      <h3 id="tafsir-title">التفسير الميسر</h3>
+      <p id="tafsir-ayah-text" class="tafsir-quote"></p>
+      <p id="tafsir-body" class="tafsir-text"></p>
+      <textarea id="ayah-note-input" placeholder="اكتب ملاحظتك أو خاطرتك حول هذه الآية هنا..." rows="2"></textarea>
+      <div class="dialog-actions">
+        <button id="close-tafsir-modal" class="dialog-cancel-btn">إغلاق</button>
+        <button id="save-ayah-note-btn" class="dialog-confirm-btn">حفظ الملاحظة</button>
+      </div>
     </div>
   </div>
 
   <!-- نافذة دليل ألوان التجويد -->
-  <div id="tajweed-modal" class="modal hidden">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>📘 دليل ألوان التجويد</h3>
-        <button id="close-tajweed-modal" class="icon-btn">✕</button>
-      </div>
-      <div class="tajweed-legend-list">
-        <div class="legend-item"><span class="swatch tj-ghunnah">نّ / مّ</span><div><strong>الإدغام والغنة (الأخضر):</strong> غنة بمقدار حركتين في النون والميم المشددتين والإدغام بغنة والإخفاء.</div></div>
-        <div class="legend-item"><span class="swatch tj-qalqalah">ق ط ب ج د</span><div><strong>القلقلة (الأزرق):</strong> اهتزاز الصوت عند النطق بأحد حروف (قطب جد) ساكنة.</div></div>
-        <div class="legend-item"><span class="swatch tj-madd">آ / ىٓ</span><div><strong>المدود (الأحمر):</strong> إطالة الصوت بحرف المد ٤ أو ٦ حركات.</div></div>
-        <div class="legend-item"><span class="swatch tj-silent">ٱ / و۟</span><div><strong>حروف لا تُلفظ (الرمادي):</strong> همزة الوصل والحروف الزائدة رسماً.</div></div>
-      </div>
+  <div id="tajweed-guide-modal" class="center-dialog hidden">
+    <div class="dialog-card">
+      <h3>دليل ألوان أحكام التجويد</h3>
+      <ul class="tajweed-legend-list">
+        <li><span class="dot red-dark"></span> مد ٦ حركات لزوماً</li>
+        <li><span class="dot red-light"></span> مد واجب ٤ أو ٥ حركات</li>
+        <li><span class="dot orange"></span> مد عارض للسكون ٢ أو ٤ أو ٦ جوازاً</li>
+        <li><span class="dot green"></span> إخفاء ومواقع الغنة (حركتان)</li>
+        <li><span class="dot blue"></span> قلقلة</li>
+        <li><span class="dot gray"></span> إدغام وما لا يُلفظ</li>
+      </ul>
+      <button id="close-tajweed-guide" class="dialog-confirm-btn">فهمت</button>
     </div>
   </div>
 
-  <!-- زر التسميع مع شيخ (واتساب) -->
-  <button id="whatsapp-sheikh-btn" class="whatsapp-fab" title="تسميع مباشر مع شيخ">
-    💬 تسميع مع شيخ
-  </button>
+  <!-- نافذة التسميع الذكي بالمايك -->
+  <div id="speech-modal" class="center-dialog hidden">
+    <div class="dialog-card">
+      <h3>🎤 التسميع الذكي بالصوت</h3>
+      <p id="speech-target-info">اقرأ الآية بصوت واضح وسيتم التحقق منها فوراً</p>
+      <div id="speech-transcript" class="speech-box">اضغط على زر البدء وتحدث...</div>
+      <div id="speech-result" class="speech-result"></div>
+      <div class="dialog-actions">
+        <button id="close-speech-modal" class="dialog-cancel-btn">إغلاق</button>
+        <button id="start-speech-btn" class="dialog-confirm-btn">بدء التسميع</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast"></div>
 

@@ -1,5 +1,73 @@
 const TOTAL_PAGES = 604;
-const DB_KEY = 'mushaf_hifz_tasmee_v10';
+const DB_KEY = 'mushaf_hifz_tasmee_v11';
+
+// قاعدة بيانات أحكام التجويد الثمانية (شرح صوتي + مثال قرآني مسموع بصوت الشيخ)
+const TAJWEED_RULES_DATA = [
+  {
+    id: 'madd6',
+    title: 'المد اللازم (6 حركات لزوماً)',
+    colorClass: 'tj-madd6',
+    desc: 'هو أن يأتي بعد حرف المد حرف ساكن سكوناً أصلياً في كلمة أو حرف، ويُمد بمقدار ست حركات لزوماً عند جميع القراء.',
+    exampleText: '﴿ وَلَا ٱلضَّآلِّينَ ﴾ — سورة الفاتحة (7)',
+    globalAyah: 7
+  },
+  {
+    id: 'madd45',
+    title: 'المد الواجب المتصل (4 أو 5 حركات)',
+    colorClass: 'tj-madd45',
+    desc: 'هو أن يأتي حرف المد وبعده همزة في نفس الكلمة، ويجب مده بمقدار أربع أو خمس حركات.',
+    exampleText: '﴿ إِذَا جَآءَ نَصْرُ ٱللَّهِ وَٱلْفَتْحُ ﴾ — سورة النصر (1)',
+    globalAyah: 6214
+  },
+  {
+    id: 'madd246',
+    title: 'المد الجائز (2 أو 4 أو 6 حركات)',
+    colorClass: 'tj-madd246',
+    desc: 'يشمل المد المنفصل (حرف المد آخر الكلمة والهمزة أول الكلمة التالية) والمد العارض للسكون عند الوقف، ويجوز مده حركتين أو أربعاً أو ستاً.',
+    exampleText: '﴿ إِنَّآ أَعْطَيْنَٰكَ ٱلْكَوْثَرَ ﴾ — سورة الكوثر (1)',
+    globalAyah: 6205
+  },
+  {
+    id: 'madd2',
+    title: 'المد الطبيعي (حركتان)',
+    colorClass: 'tj-madd2',
+    desc: 'هو المد الذي لا تقوم ذات الحرف إلا به، ولا يتوقف على همز أو سكون، ويُمد بمقدار حركتين فقط.',
+    exampleText: '﴿ مَٰلِكِ يَوْمِ ٱلدِّينِ ﴾ — سورة الفاتحة (4)',
+    globalAyah: 4
+  },
+  {
+    id: 'ghunnah',
+    title: 'الإخفاء والغنة (حركتان)',
+    colorClass: 'tj-ghunnah',
+    desc: 'صوت رخيم يخرج من الخيشوم بمقدار حركتين، ويظهر في النون والميم المشددتين، والإخفاء الحقيقي والشفوي، والإدغام بغنة، والإقلاب.',
+    exampleText: '﴿ قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ ﴾ — سورة الناس (1)',
+    globalAyah: 6231
+  },
+  {
+    id: 'silent',
+    title: 'الإدغام وما لا يُلفظ',
+    colorClass: 'tj-silent',
+    desc: 'يشمل الحروف التي تُكتب ولا تُنطق مثل اللام الشمسية، وهمزة الوصل في درج الكلام، والإدغام الكامل بلا غنة.',
+    exampleText: '﴿ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ ﴾ — سورة الفاتحة (3)',
+    globalAyah: 3
+  },
+  {
+    id: 'tafkhim',
+    title: 'التفخيم (تسمين الحرف)',
+    colorClass: 'tj-tafkhim',
+    desc: 'هو سِمن يدخل على صوت الحرف فيمتلئ الفم بصداه، ويكون في حروف الاستعلاء السبعة (خص ضغط قظ) والراء واللام المفخمتين.',
+    exampleText: '﴿ ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ ﴾ — سورة الفاتحة (6)',
+    globalAyah: 6
+  },
+  {
+    id: 'qalqalah',
+    title: 'القلقلة (قطب جد)',
+    colorClass: 'tj-qalqalah',
+    desc: 'هي اضطراب الصوت عند النطق بأحد حروف القلقلة الخمسة (ق، ط، ب، ج، د) عندما يكون ساكناً في وسط الكلمة أو آخرها.',
+    exampleText: '﴿ قُلْ هُوَ ٱللَّهُ أَحَدٌ ﴾ — سورة الإخلاص (1)',
+    globalAyah: 6222
+  }
+];
 
 const state = {
   surahsList: [],
@@ -11,7 +79,7 @@ const state = {
   salawatOn: true,
   blindMode: false,
   focusMode: false,
-  playMode: 'ayahs', // ayahs | surah | quran
+  playMode: 'ayahs',
   repeatCount: 1,
   currentRepeat: 0,
   isPlaying: false,
@@ -38,22 +106,21 @@ function showToast(msg) {
 
 // --- محلل أحكام التجويد الثمانية (دار المعرفة) ---
 function parseTajweedHtml(rawText) {
-  // خريطة رموز التجويد من api.alquran.cloud/v1/quran/quran-tajweed
   const ruleMap = {
-    'm': 'tj-madd6',    // مد لازم 6 حركات
-    'o': 'tj-madd45',   // مد واجب متصل 4-5
-    'p': 'tj-madd246',  // مد جائز منفصل / عارض
-    'n': 'tj-madd2',    // مد طبيعي حركتان
-    'g': 'tj-ghunnah',  // غنة
-    'f': 'tj-ghunnah',  // إخفاء
-    'i': 'tj-ghunnah',  // إقلاب
-    'a': 'tj-ghunnah',  // إدغام بغنة
-    'u': 'tj-silent',   // إدغام بلا غنة
-    'l': 'tj-silent',   // لام شمسية / حرف لا يلفظ
-    'h': 'tj-silent',   // همزة وصل
-    's': 'tj-silent',   // حرف صامت
-    'q': 'tj-qalqalah', // قلقلة
-    'c': 'tj-tafkhim'   // تفخيم
+    'm': 'tj-madd6',
+    'o': 'tj-madd45',
+    'p': 'tj-madd246',
+    'n': 'tj-madd2',
+    'g': 'tj-ghunnah',
+    'f': 'tj-ghunnah',
+    'i': 'tj-ghunnah',
+    'a': 'tj-ghunnah',
+    'u': 'tj-silent',
+    'l': 'tj-silent',
+    'h': 'tj-silent',
+    's': 'tj-silent',
+    'q': 'tj-qalqalah',
+    'c': 'tj-tafkhim'
   };
   return rawText.replace(/\[([a-z])(?::\d+)?\[([^\]]+)\]/g, (_, code, chars) => {
     const cls = ruleMap[code];
@@ -68,7 +135,7 @@ function stripTajweedTags(rawText) {
 // --- تحميل البيانات المسبق وتخزينها محلياً ---
 async function initData() {
   try {
-    const savedPrefs = JSON.parse(localStorage.getItem('mushaf_prefs_v10') || '{}');
+    const savedPrefs = JSON.parse(localStorage.getItem('mushaf_prefs_v11') || '{}');
     if (savedPrefs.currentPage) state.currentPage = savedPrefs.currentPage;
     if (savedPrefs.fontSize) state.fontSize = savedPrefs.fontSize;
     if (savedPrefs.theme) state.theme = savedPrefs.theme;
@@ -80,7 +147,7 @@ async function initData() {
 
     applyVisualPrefs();
 
-    let rawData = localStorage.getItem(DB_KEY);
+    let rawData = localStorage.getItem(DB_KEY) || localStorage.getItem('mushaf_hifz_tasmee_v10');
     if (!rawData) {
       $('splash-msg').textContent = 'جاري تحميل مصحف التجويد الملون (مرة واحدة فقط)...';
       const res = await fetch('https://api.alquran.cloud/v1/quran/quran-tajweed');
@@ -94,6 +161,7 @@ async function initData() {
     state.surahsList = JSON.parse(rawData);
     buildPagesIndex();
     populateIndexes();
+    renderTajweedGuide();
     renderPage(state.currentPage);
     updateKhatmaUI();
     startSalawatTimer();
@@ -105,7 +173,7 @@ async function initData() {
 }
 
 function savePrefs() {
-  localStorage.setItem('mushaf_prefs_v10', JSON.stringify({
+  localStorage.setItem('mushaf_prefs_v11', JSON.stringify({
     currentPage: state.currentPage,
     fontSize: state.fontSize,
     theme: state.theme,
@@ -147,7 +215,7 @@ function buildPagesIndex() {
   });
 }
 
-// --- عرض الصفحة في 0 مللي ثانية ---
+// --- عرض الصفحة ---
 function renderPage(pageNum) {
   if (pageNum < 1) pageNum = 1;
   if (pageNum > TOTAL_PAGES) pageNum = TOTAL_PAGES;
@@ -158,8 +226,7 @@ function renderPage(pageNum) {
   if (!items.length) return;
 
   const first = items[0];
-  const metaTxt = `${first.surahName} • الجزء ${first.juz}`;
-  $('page-meta').textContent = metaTxt;
+  $('page-meta').textContent = `${first.surahName} • الجزء ${first.juz}`;
   $('page-num-pill').textContent = pageNum;
   $('sheet-page-info').textContent = `${first.surahName} • صفحة ${pageNum} • جزء ${first.juz}`;
   $('last-read-info').textContent = `${first.surahName} • صفحة ${pageNum}`;
@@ -199,7 +266,68 @@ function renderPage(pageNum) {
   });
 }
 
-// --- تحديد الآيات (نطاق من ... إلى + السورة كاملة + لنهاية الصفحة) ---
+// --- دليل أحكام التجويد الناطق والمسموع ---
+function speakArabicText(text) {
+  if (!('speechSynthesis' in window)) {
+    showToast('المتصفح لا يدعم النطق الصوتي');
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'ar-SA';
+  utter.rate = 0.92;
+  window.speechSynthesis.speak(utter);
+}
+
+function playSingleAyahExample(globalAyahNum) {
+  if (state.isPlaying) stopPlayback();
+  const reciter = $('reciter-select').value;
+  audio.src = `https://cdn.islamic.network/quran/audio/128/${reciter}/${globalAyahNum}.mp3`;
+  audio.play()
+    .then(() => showToast('🔊 جاري تشغيل المثال القرآني بصوت القارئ...'))
+    .catch(() => showToast('تعذر تشغيل الصوت، تحقق من الإنترنت'));
+}
+
+function openTajweedRuleModal(ruleId) {
+  const rule = TAJWEED_RULES_DATA.find((r) => r.id === ruleId);
+  if (!rule) return;
+  $('tj-modal-title').innerHTML = `<span class="${rule.colorClass}">●</span> ${rule.title}`;
+  $('tj-modal-desc').textContent = rule.desc;
+  $('tj-modal-example').textContent = rule.exampleText;
+  $('tj-speak-btn').onclick = () => speakArabicText(`${rule.title}. ${rule.desc}`);
+  $('tj-audio-btn').onclick = () => playSingleAyahExample(rule.globalAyah);
+  $('tajweed-detail-modal').classList.remove('hidden');
+}
+
+function renderTajweedGuide() {
+  $('tajweed-rules-list').innerHTML = TAJWEED_RULES_DATA.map((r) => `
+    <div class="juz-card">
+      <div class="juz-title"><span class="${r.colorClass}">●</span> ${r.title}</div>
+      <p style="font-size:0.83rem;line-height:1.6;">${r.desc}</p>
+      <div class="tj-example-box" style="font-size:1.05rem;padding:5px;margin:6px 0;">${r.exampleText}</div>
+      <div class="tj-card-btns">
+        <button class="creamy-btn primary" style="flex:1" onclick="window._speakRule('${r.id}')">🔊 شرح صوتي</button>
+        <button class="creamy-btn" style="flex:1" onclick="window._playRuleExample(${r.globalAyah})">▶ اسمع المثال</button>
+      </div>
+    </div>
+  `).join('');
+
+  document.querySelectorAll('#tajweed-legend span').forEach((el) => {
+    el.onclick = () => openTajweedRuleModal(el.dataset.rule);
+  });
+}
+
+window._speakRule = (id) => {
+  const r = TAJWEED_RULES_DATA.find((x) => x.id === id);
+  if (r) speakArabicText(`${r.title}. ${r.desc}`);
+};
+window._playRuleExample = (g) => playSingleAyahExample(g);
+$('close-tj-modal').onclick = () => {
+  window.speechSynthesis.cancel();
+  $('tajweed-detail-modal').classList.add('hidden');
+};
+
+// --- تحديد الآيات وكشفها باللمس ---
 function isAyahSelected(s, a) {
   if (!state.selStart || !state.selEnd) return false;
   if (state.selStart.s !== s) return false;
@@ -213,7 +341,7 @@ function onAyahTap(el) {
   const a = Number(el.dataset.a);
   const g = Number(el.dataset.g);
 
-  if (state.blindMode && !activeRec) {
+  if (state.blindMode) {
     el.classList.toggle('revealed');
     return;
   }
@@ -291,7 +419,6 @@ $('select-to-end-chip').onclick = () => {
 
 $('close-creamy-btn').onclick = () => { state.selStart = null; state.selEnd = null; updateSelectionUI(); };
 
-// --- استخراج نص الآيات المحددة ---
 function getSelectedTextFormatted() {
   if (!state.selStart) return '';
   const sObj = state.surahsList.find((x) => x.number === state.selStart.s);
@@ -363,7 +490,7 @@ $('act-tafsir').onclick = async () => {
 };
 $('close-tafsir-modal').onclick = () => $('tafsir-modal').classList.add('hidden');
 
-// --- التلاوة الصوتية وتظليل الآية المقروءة ---
+// --- التلاوة الصوتية ---
 function buildQueueForPlayback(useSelectionOnly) {
   if (useSelectionOnly && state.selStart) {
     const sObj = state.surahsList.find((x) => x.number === state.selStart.s);
@@ -470,10 +597,11 @@ $('repeat-btn').onclick = () => {
   $('repeat-btn').textContent = `🔁 ${state.repeatCount}`;
 };
 
-// --- محرك التسميع المباشر بالمايك (أخضر / أصفر / أحمر + نغمات) ---
+// --- محرك التسميع المباشر بالمايك + مؤقت التلميح التلقائي بعد 5 ثوانٍ ---
 let activeRec = null;
 let tasmeeQueue = [];
 let tasmeeIdx = 0;
+let autoHintTimer = null;
 
 function normalizeAr(txt) {
   return txt
@@ -499,6 +627,20 @@ function playBeep(type) {
   } catch (e) {}
 }
 
+function resetAutoHintTimer() {
+  clearTimeout(autoHintTimer);
+  if (!activeRec || tasmeeIdx >= tasmeeQueue.length) return;
+  autoHintTimer = setTimeout(() => {
+    const cur = tasmeeQueue[tasmeeIdx];
+    if (!cur) return;
+    const ayahEl = document.querySelector(`.ayah-span[data-s="${cur.s}"][data-a="${cur.a}"]`);
+    if (ayahEl && !ayahEl.classList.contains('revealed')) {
+      ayahEl.classList.add('revealed');
+      showToast(`💡 تلميح: تم إظهار آية (${cur.a}) بعد 5 ثوانٍ`);
+    }
+  }, 5000);
+}
+
 function startLiveMushafTasmee() {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) { showToast('المتصفح لا يدعم التعرف الصوتي'); return; }
@@ -522,6 +664,7 @@ function startLiveMushafTasmee() {
   activeRec.interimResults = true;
 
   function renderCurrentPrompt() {
+    clearTimeout(autoHintTimer);
     if (tasmeeIdx >= tasmeeQueue.length) {
       strip.innerHTML = `<div class="live-tasmee-top"><span>🏆 أحسنت! أتممت تسميع المقطع بالكامل</span><button id="stop-live-tasmee" class="creamy-btn">إغلاق</button></div>`;
       $('stop-live-tasmee').onclick = stopLiveTasmee;
@@ -535,15 +678,18 @@ function startLiveMushafTasmee() {
         <span>🎤 اقرأ الآن: آية (${cur.a}) — [${tasmeeIdx + 1} من ${tasmeeQueue.length}]</span>
         <button id="stop-live-tasmee" class="creamy-btn">⏹ إيقاف</button>
       </div>
-      <div id="live-tasmee-words" class="live-tasmee-words" style="color:#666;">🎙️ في انتظار صوتك...</div>
+      <div id="live-tasmee-words" class="live-tasmee-words" style="color:#666;">🎙️ في انتظار صوتك (أو تظهر الآية تلقائياً بعد 5 ثوانٍ)...</div>
     `;
     $('stop-live-tasmee').onclick = stopLiveTasmee;
+    resetAutoHintTimer();
   }
 
   renderCurrentPrompt();
 
   activeRec.onresult = (e) => {
     if (tasmeeIdx >= tasmeeQueue.length) return;
+    resetAutoHintTimer();
+
     const transcript = e.results[e.results.length - 1][0].transcript;
     const isFinal = e.results[e.results.length - 1].isFinal;
 
@@ -581,6 +727,7 @@ function startLiveMushafTasmee() {
     const accuracy = matchedCount / Math.max(1, expectedWords.length);
 
     if (accuracy >= 0.75) {
+      clearTimeout(autoHintTimer);
       if (ayahEl) {
         ayahEl.classList.remove('tasmee-err');
         ayahEl.classList.add('revealed', 'tasmee-ok');
@@ -599,8 +746,12 @@ function startLiveMushafTasmee() {
 }
 
 function stopLiveTasmee() {
+  clearTimeout(autoHintTimer);
   if (activeRec) { try { activeRec.stop(); } catch (e) {} activeRec = null; }
   $('live-tasmee-strip').classList.add('hidden');
+  state.blindMode = false;
+  document.body.classList.remove('blind-mode');
+  $('blind-mode-btn').classList.remove('active');
 }
 
 $('mic-tasmee-btn').onclick = startLiveMushafTasmee;
@@ -614,7 +765,7 @@ $('blind-mode-btn').onclick = () => {
   if (!state.blindMode) {
     document.querySelectorAll('.ayah-span.revealed').forEach((x) => x.classList.remove('revealed', 'tasmee-ok', 'tasmee-err'));
   }
-  showToast(state.blindMode ? 'تم إخفاء الآيات للتسميع الغيبي (المس الآية لكشفها)' : 'تم إظهار جميع الآيات');
+  showToast(state.blindMode ? 'تم إخفاء الآيات للتسميع الغيبي (المس أي آية لكشفها)' : 'تم إظهار جميع الآيات');
 };
 
 // --- تذكير الصلاة على النبي ﷺ كل 10 دقائق ---
@@ -624,14 +775,8 @@ function triggerSalawatReminder() {
   $('salawat-banner').classList.remove('hidden');
   setTimeout(() => $('salawat-banner').classList.add('hidden'), 9000);
 
-  // نطق هادئ فقط إذا لم يكن هناك تلاوة صوتية أو تسميع بالمايك
   if (!state.isPlaying && !activeRec && 'speechSynthesis' in window) {
-    try {
-      const utter = new SpeechSynthesisUtterance('صلِّ على محمد، صلِّ على محمد');
-      utter.lang = 'ar-SA';
-      utter.rate = 0.95;
-      window.speechSynthesis.speak(utter);
-    } catch (e) {}
+    speakArabicText('صلِّ على محمد، صلِّ على محمد');
   }
 }
 
@@ -732,7 +877,6 @@ $('surah-search').oninput = (e) => {
   });
 };
 
-// لوحة العرض
 $('display-sheet-btn').onclick = () => $('display-sheet').classList.remove('hidden');
 $('close-display-sheet').onclick = () => $('display-sheet').classList.add('hidden');
 
@@ -767,7 +911,6 @@ document.querySelectorAll('.swatch-btn').forEach((btn) => {
   btn.onclick = () => { state.theme = btn.dataset.theme; applyVisualPrefs(); savePrefs(); };
 });
 
-// نافذة الانتقال السريع ودعاء الختم
 $('quick-jump-btn').onclick = () => $('jump-modal').classList.remove('hidden');
 $('close-jump-btn').onclick = () => $('jump-modal').classList.add('hidden');
 $('exec-jump-btn').onclick = () => {
@@ -786,7 +929,6 @@ $('exec-jump-btn').onclick = () => {
 $('open-dua-khatm-btn').onclick = () => { $('index-modal').classList.add('hidden'); $('dua-modal').classList.remove('hidden'); };
 $('close-dua-modal').onclick = () => $('dua-modal').classList.add('hidden');
 
-// التصفح بالسحب على الشاشة
 let touchStartX = 0;
 $('mushaf-viewport').addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
 $('mushaf-viewport').addEventListener('touchend', (e) => {
@@ -795,7 +937,7 @@ $('mushaf-viewport').addEventListener('touchend', (e) => {
 }, { passive: true });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=10').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=11').catch(() => {});
 }
 
 initData();

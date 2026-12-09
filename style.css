@@ -283,14 +283,14 @@ body.theme-night .basmala { color: #e2c572; }
 body.theme-night .ayah-num { color: #f0c95c; }
 
 /* ألوان أحكام التجويد الثمانية (دار المعرفة) */
-body.tajweed-on .tj-madd6   { color: #9c0d16; } /* مد 6 حركات لزوماً */
-body.tajweed-on .tj-madd45  { color: #d92626; } /* مد واجب 4 أو 5 */
-body.tajweed-on .tj-madd246 { color: #e67e22; } /* مد 2 أو 4 أو 6 جوازاً */
-body.tajweed-on .tj-madd2   { color: #b8860b; } /* مد حركتان */
-body.tajweed-on .tj-ghunnah { color: #16803c; } /* إخفاء وغنة */
-body.tajweed-on .tj-silent  { color: #8c8c8c; } /* إدغام وما لا يلفظ */
-body.tajweed-on .tj-tafkhim { color: #1d4ed8; } /* تفخيم */
-body.tajweed-on .tj-qalqalah{ color: #0284c7; } /* قلقلة */
+body.tajweed-on .tj-madd6   { color: #9c0d16; }
+body.tajweed-on .tj-madd45  { color: #d92626; }
+body.tajweed-on .tj-madd246 { color: #e67e22; }
+body.tajweed-on .tj-madd2   { color: #b8860b; }
+body.tajweed-on .tj-ghunnah { color: #16803c; }
+body.tajweed-on .tj-silent  { color: #8c8c8c; }
+body.tajweed-on .tj-tafkhim { color: #1d4ed8; }
+body.tajweed-on .tj-qalqalah{ color: #0284c7; }
 
 body.theme-night.tajweed-on .tj-madd6   { color: #ff6b6b; }
 body.theme-night.tajweed-on .tj-madd45  { color: #ff8787; }
@@ -301,7 +301,7 @@ body.theme-night.tajweed-on .tj-silent  { color: #868e96; }
 body.theme-night.tajweed-on .tj-tafkhim { color: #74c0fc; }
 body.theme-night.tajweed-on .tj-qalqalah{ color: #3bc9db; }
 
-/* مفتاح ألوان التجويد أسفل الصفحة */
+/* مفتاح ألوان التجويد التفاعلي أسفل الصفحة */
 .tajweed-legend {
   display: flex;
   flex-wrap: wrap;
@@ -310,12 +310,20 @@ body.theme-night.tajweed-on .tj-qalqalah{ color: #3bc9db; }
   border-top: 1px solid rgba(184, 134, 11, 0.35);
   padding-top: 6px;
   margin-top: 10px;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   color: #524329;
 }
 body.theme-night .tajweed-legend { color: #cbbd9f; }
 body:not(.tajweed-on) .tajweed-legend { display: none; }
-.tajweed-legend span { display: inline-flex; align-items: center; gap: 3px; }
+.tajweed-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 8px;
+}
+.tajweed-legend span:hover { background: rgba(184, 134, 11, 0.16); }
 .tajweed-legend .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .dot.tj-madd6   { background: #9c0d16; }
 .dot.tj-madd45  { background: #d92626; }
@@ -433,7 +441,7 @@ body.blind-mode .ayah-span.revealed .ayah-text-body { color: var(--text-main) !i
 .page-num-pill { font-weight: bold; font-size: 0.85rem; color: var(--olive-dark); padding: 0 4px; }
 body.theme-night .page-num-pill { color: #f0d79c; }
 
-/* النوافذ المنبثقة (Modals & Bottom Sheets) */
+/* النوافذ المنبثقة */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -538,7 +546,7 @@ body.theme-night .surah-badge-num { color: #f0d79c; }
 .juz-card {
   border: 1px solid var(--creamy-border);
   border-radius: 10px;
-  padding: 8px 10px;
+  padding: 10px;
   margin-bottom: 8px;
   background: var(--creamy-bg);
 }
@@ -554,6 +562,18 @@ body.theme-night .juz-title { color: #f0d79c; }
   font-family: inherit;
   cursor: pointer;
   color: #2b2110;
+}
+
+.tj-card-btns { display: flex; gap: 6px; margin-top: 8px; }
+.tj-example-box {
+  background: var(--creamy-bg);
+  border: 1px solid var(--creamy-border);
+  border-radius: 10px;
+  padding: 8px;
+  margin: 10px 0;
+  font-family: 'Amiri Quran', serif;
+  font-size: 1.2rem;
+  text-align: center;
 }
 
 .review-tools-box { display: flex; gap: 8px; margin-bottom: 10px; }
@@ -618,7 +638,7 @@ body.theme-night .juz-title { color: #f0d79c; }
 .jump-input, .jump-select { padding: 5px 8px; border-radius: 8px; border: 1px solid #cbb389; width: 150px; font-family: inherit; }
 .dialog-btns { display: flex; gap: 8px; margin-top: 12px; }
 .dialog-btns button { flex: 1; }
-.tafsir-text, .dua-text { max-height: 240px; overflow-y: auto; line-height: 1.9; margin-top: 8px; font-size: 1rem; text-align: justify; }
+.tafsir-text, .dua-text { max-height: 240px; overflow-y: auto; line-height: 1.9; margin-top: 8px; font-size: 0.96rem; text-align: justify; }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 .hidden { display: none !important; }

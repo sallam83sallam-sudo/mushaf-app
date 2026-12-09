@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body class="theme-cream tajweed-on">
 
@@ -61,12 +61,12 @@
       <button id="select-to-end-chip" class="creamy-chip">لنهاية الصفحة</button>
     </div>
     <div class="creamy-actions">
-      <button id="act-play-sel" class="creamy-btn primary">▶ تلاوة المحدد</button>
-      <button id="act-tasmee" class="creamy-btn primary">🎤 تسميع المحدد</button>
+      <button id="act-play-sel" class="creamy-btn primary">▶ تلاوة</button>
+      <button id="act-tasmee" class="creamy-btn primary">🎤 تسميع</button>
+      <button id="act-whatsapp" class="creamy-btn whatsapp-btn">🟢 واتساب</button>
       <button id="act-tafsir" class="creamy-btn">📖 التفسير</button>
       <button id="act-note" class="creamy-btn">📝 ملاحظة</button>
       <button id="act-bookmark" class="creamy-btn">🔖 حفظ</button>
-      <button id="act-whatsapp" class="creamy-btn whatsapp-btn">🟢 واتساب</button>
       <button id="act-copy" class="creamy-btn">📋 نسخ</button>
       <button id="close-creamy-btn" class="creamy-close">✕</button>
     </div>
@@ -77,16 +77,16 @@
     <div id="mushaf-page-frame" class="mushaf-page-frame">
       <div id="ayahs-container" class="ayahs-container"></div>
 
-      <!-- مفتاح ألوان التجويد القياسي (دار المعرفة) أسفل الصفحة -->
-      <div id="tajweed-legend" class="tajweed-legend">
-        <span><i class="dot tj-madd6"></i> مد 6 حركات لزوماً</span>
-        <span><i class="dot tj-madd45"></i> مد واجب 4 أو 5</span>
-        <span><i class="dot tj-madd246"></i> مد 2 أو 4 أو 6 جوازاً</span>
-        <span><i class="dot tj-madd2"></i> مد حركتان</span>
-        <span><i class="dot tj-ghunnah"></i> إخفاء وغنة</span>
-        <span><i class="dot tj-silent"></i> إدغام وما لا يُلفظ</span>
-        <span><i class="dot tj-tafkhim"></i> تفخيم</span>
-        <span><i class="dot tj-qalqalah"></i> قلقلة</span>
+      <!-- مفتاح ألوان التجويد التفاعلي أسفل الصفحة (اضغط على أي حكم للشرح والاستماع) -->
+      <div id="tajweed-legend" class="tajweed-legend" title="اضغط على أي حكم للاستماع لشرحه ومثاله">
+        <span data-rule="madd6"><i class="dot tj-madd6"></i> مد 6 حركات لزوماً</span>
+        <span data-rule="madd45"><i class="dot tj-madd45"></i> مد واجب 4 أو 5</span>
+        <span data-rule="madd246"><i class="dot tj-madd246"></i> مد 2 أو 4 أو 6 جوازاً</span>
+        <span data-rule="madd2"><i class="dot tj-madd2"></i> مد حركتان</span>
+        <span data-rule="ghunnah"><i class="dot tj-ghunnah"></i> إخفاء وغنة</span>
+        <span data-rule="silent"><i class="dot tj-silent"></i> إدغام وما لا يُلفظ</span>
+        <span data-rule="tafkhim"><i class="dot tj-tafkhim"></i> تفخيم</span>
+        <span data-rule="qalqalah"><i class="dot tj-qalqalah"></i> قلقلة</span>
       </div>
     </div>
   </main>
@@ -120,7 +120,7 @@
     </div>
   </footer>
 
-  <!-- نافذة الفهرس المتكامل (السور، الأجزاء، المرجعيات، الختمات، الملاحظات) -->
+  <!-- نافذة الفهرس المتكامل -->
   <div id="index-modal" class="modal-overlay hidden">
     <div class="modal-sheet">
       <div class="modal-header">
@@ -128,7 +128,6 @@
         <button id="close-index-btn" class="close-x">✕</button>
       </div>
 
-      <!-- بطاقة متابعة آخر قراءة -->
       <div class="last-read-banner">
         <div>
           <small>آخر المتصفحات</small>
@@ -137,10 +136,11 @@
         <button id="resume-last-read-btn" class="resume-pill-btn">متابعة القراءة ←</button>
       </div>
 
-      <!-- التبويبات الأفقية الخمسة -->
+      <!-- التبويبات الأفقية الستة (شاملة دليل التجويد الناطق) -->
       <div class="horizontal-tabs">
         <button class="h-tab active" data-tab="tab-surahs">السور</button>
         <button class="h-tab" data-tab="tab-juz">الأجزاء</button>
+        <button class="h-tab" data-tab="tab-tajweed">🎓 التجويد</button>
         <button class="h-tab" data-tab="tab-bookmarks">المرجعيات</button>
         <button class="h-tab" data-tab="tab-khatma">الختمات</button>
         <button class="h-tab" data-tab="tab-notes">الملاحظات</button>
@@ -153,6 +153,11 @@
 
       <div id="tab-juz" class="tab-pane hidden">
         <div id="juz-list" class="scroll-list"></div>
+      </div>
+
+      <div id="tab-tajweed" class="tab-pane hidden">
+        <p class="hint-txt">دليل أحكام التجويد الثمانية (اضغط للاستماع للشرح أو للمثال بصوت القارئ):</p>
+        <div id="tajweed-rules-list" class="scroll-list"></div>
       </div>
 
       <div id="tab-bookmarks" class="tab-pane hidden">
@@ -180,7 +185,7 @@
     </div>
   </div>
 
-  <!-- لوحة خصائص العرض والأدوات السريعة (Bottom Sheet) -->
+  <!-- لوحة خصائص العرض -->
   <div id="display-sheet" class="modal-overlay hidden">
     <div class="modal-sheet compact-sheet">
       <div class="modal-header">
@@ -188,7 +193,6 @@
         <button id="close-display-sheet" class="close-x">✕</button>
       </div>
 
-      <!-- 4 أزرار سريعة -->
       <div class="quick-grid-4">
         <button id="toggle-tajweed-btn" class="grid-card-btn active">🎨 ألوان التجويد</button>
         <button id="toggle-wakelock-btn" class="grid-card-btn">💡 إنارة مستمرة</button>
@@ -196,7 +200,6 @@
         <button id="toggle-salawat-btn" class="grid-card-btn active">🕌 صلاة كل 10د</button>
       </div>
 
-      <!-- حجم الخط -->
       <div class="setting-row">
         <span>حجم خط المصحف:</span>
         <div class="font-btns">
@@ -205,7 +208,6 @@
         </div>
       </div>
 
-      <!-- لوحة ألوان الخلفية -->
       <div class="bg-swatches-row">
         <span>لون خلفية الصفحة:</span>
         <div class="swatches">
@@ -219,7 +221,21 @@
     </div>
   </div>
 
-  <!-- نافذة الانتقال السريع (الذهاب إلى...) -->
+  <!-- نافذة شرح حكم التجويد التفاعلية -->
+  <div id="tajweed-detail-modal" class="center-dialog hidden">
+    <div class="dialog-card">
+      <h4 id="tj-modal-title">🎓 حكم التجويد</h4>
+      <p id="tj-modal-desc" class="tafsir-text"></p>
+      <div id="tj-modal-example" class="tj-example-box"></div>
+      <div class="dialog-btns">
+        <button id="tj-speak-btn" class="creamy-btn primary">🔊 استمع للشرح</button>
+        <button id="tj-audio-btn" class="creamy-btn primary">▶ مثال بصوت الشيخ</button>
+      </div>
+      <button id="close-tj-modal" class="creamy-btn" style="width:100%;margin-top:8px;">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- نافذة الانتقال السريع -->
   <div id="jump-modal" class="center-dialog hidden">
     <div class="dialog-card">
       <h4>🧭 الذهاب إلى ...</h4>
@@ -268,6 +284,6 @@
 
   <div id="toast" class="toast"></div>
   <audio id="quran-audio" preload="auto"></audio>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

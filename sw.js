@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mushaf-offline-v2';
+const CACHE_NAME = 'mushaf-offline-v4';
 const CORE_ASSETS = [
   './',
   './index.html',

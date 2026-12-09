@@ -1,297 +1,139 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مصحف الحفظ والتسميع - طبعة مجمع الملك فهد</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
-    <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e3f20" />
+  <title>المصحف المعلم والمسمّع</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Cairo:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body class="theme-paper">
 
-    <!-- الشريط العلوي -->
-    <header class="app-header">
-        <div class="header-title">
-            <button id="menu-btn" class="icon-btn" title="فهرس السور">☰</button>
-            <h1 id="current-surah-title">سُورَةُ ٱلْفَاتِحَةِ</h1>
-            <span id="offline-badge" class="offline-badge" title="حالة الاتصال">🟢 متصل</span>
-        </div>
-        <div class="header-controls">
-            <button id="audio-panel-toggle" class="icon-btn" title="مشغل الـ 10 قراء">🎧 القراء</button>
-            <button id="tajweed-colors-btn" class="icon-btn active" title="تلوين أحكام التجويد">🎨 ألوان التجويد</button>
-            <button id="recite-mode-btn" class="icon-btn" title="وضع التسميع الغيبي">👁️ تسميع</button>
-            <button id="mic-btn" class="icon-btn mic-btn" title="تسميع بالصوت (الميكروفون)">🎤 ابدأ التسميع</button>
-            <button id="tajweed-guide-btn" class="icon-btn" title="دليل التجويد بالصوت">📖 دليل التجويد</button>
-            <button id="bookmark-go-btn" class="icon-btn" title="الذهاب لآخر علامة">🔖</button>
-            <button id="font-decrease" class="icon-btn" title="تصغير الخط">أ-</button>
-            <button id="font-increase" class="icon-btn" title="تكبير الخط">أ+</button>
-            <button id="theme-toggle" class="icon-btn" title="تغيير المظهر">🌓</button>
-        </div>
-    </header>
-
-    <!-- لوحة مشغل الـ 10 قراء والاستماع المستمر -->
-    <section id="audio-player-bar" class="audio-player-bar">
-        <div class="player-row">
-            <div class="control-group">
-                <label for="reciter-select">الشيخ:</label>
-                <select id="reciter-select">
-                    <option value="ar.husary">محمود خليل الحصري (مجود/مرتل)</option>
-                    <option value="ar.minshawi">محمد صديق المنشاوي</option>
-                    <option value="ar.abdulbasitmurattal">عبد الباسط عبد الصمد</option>
-                    <option value="ar.tablaway">محمد محمود الطبلاوي</option>
-                    <option value="ar.mahmoudalialbanna">محمود علي البنا</option>
-                    <option value="ar.alafasy">مشاري راشد العفاسي</option>
-                    <option value="ar.abdurrahmaansudais">عبد الرحمن السديس</option>
-                    <option value="ar.saoodshuraym">سعود الشريم</option>
-                    <option value="ar.mahermuaiqly">ماهر المعيقلي</option>
-                    <option value="ar.hudhaify">علي بن عبد الرحمن الحذيفي</option>
-                </select>
-            </div>
-
-            <div class="control-group">
-                <label for="play-scope">نطاق التلاوة:</label>
-                <select id="play-scope">
-                    <option value="surah">السورة كاملة</option>
-                    <option value="range">نطاق آيات محدد</option>
-                    <option value="khatmah">القرآن كامل (مستمر)</option>
-                </select>
-            </div>
-
-            <div id="ayah-range-inputs" class="control-group hidden">
-                <label>من:</label>
-                <input type="number" id="from-ayah" min="1" value="1">
-                <label>إلى:</label>
-                <input type="number" id="to-ayah" min="1" value="5">
-            </div>
-
-            <div class="player-actions">
-                <button id="play-audio-btn" class="play-btn">▶ تشغيل التلاوة</button>
-                <button id="stop-audio-btn" class="stop-btn hidden">⏹ إيقاف</button>
-                <button id="download-offline-btn" class="offline-dl-btn" title="حفظ السورة للاستماع بدون إنترنت">⬇️ حفظ أوفلاين</button>
-            </div>
-        </div>
-        <div id="now-playing-info" class="now-playing-info hidden"></div>
-        <audio id="quran-audio" preload="auto"></audio>
-    </section>
-
-    <!-- شريط تنبيه وضع التسميع والميكروفون -->
-    <div id="recite-banner" class="recite-banner hidden">
-        <span id="recite-status-text">وضع التسميع مُفعّل: اقرأ الآية المحددة أو انتظر 5 ثوانٍ لإظهارها تلقائياً</span>
-        <div class="recite-stats">
-            <span class="stat-ok">✓ <b id="score-correct">0</b></span>
-            <span class="stat-err">✗ <b id="score-wrong">0</b></span>
-            <button id="reveal-all-btn" class="small-btn">إظهار الكل</button>
-        </div>
+  <!-- الشريط العلوي -->
+  <header id="top-bar" class="top-bar">
+    <div class="header-row">
+      <button id="menu-btn" class="icon-btn" title="فهرس السور">☰</button>
+      <div class="surah-title-wrap">
+        <h1 id="current-surah-title">سُورَةُ الْفَاتِحَةِ</h1>
+        <span id="page-indicator-badge" class="badge online">ص ١</span>
+      </div>
+      <button id="fullscreen-btn" class="gold-pill-btn">📖 وضع القراءة</button>
     </div>
 
-    <!-- صندوق عرض ما يلتقطه الميكروفون ومؤقت الصمت -->
+    <!-- شريط الأدوات -->
+    <div class="controls-bar">
+      <button id="reciter-modal-btn" class="control-btn">🎧 القارئ</button>
+      <button id="tajweed-toggle-btn" class="control-btn active">🎨 التجويد</button>
+      <button id="tajweed-guide-btn" class="control-btn">📘 الدليل</button>
+      <button id="mode-toggle-btn" class="control-btn">👁️ وضع التسميع</button>
+      <button id="mic-btn" class="control-btn mic-idle">🎤 سمّع بصوتك</button>
+      <div class="font-controls">
+        <button id="font-dec-btn" class="control-btn small-btn">أ-</button>
+        <button id="font-inc-btn" class="control-btn small-btn">أ+</button>
+        <button id="theme-toggle-btn" class="control-btn small-btn" title="تغيير الإضاءة">🌓</button>
+        <button id="bookmark-save-btn" class="control-btn small-btn" title="حفظ علامة">🔖+</button>
+        <button id="bookmark-go-btn" class="control-btn small-btn" title="الذهاب للعلامة">🔖</button>
+      </div>
+    </div>
+
+    <!-- شريط التحكم في التلاوة المتصلة -->
+    <div class="audio-bar">
+      <div class="audio-range-inputs">
+        <label>من آية <input type="number" id="from-ayah-input" min="1" value="1" /></label>
+        <label>إلى <input type="number" id="to-ayah-input" min="1" value="7" /></label>
+        <label class="repeat-label"><input type="checkbox" id="repeat-range-chk" /> تكرار</label>
+      </div>
+      <div class="audio-actions">
+        <button id="play-page-btn" class="play-btn">▶ تلاوة الصفحة</button>
+        <button id="play-range-btn" class="play-btn secondary-play">▶ المدى</button>
+        <button id="stop-audio-btn" class="stop-btn hidden">⏹ إيقاف</button>
+      </div>
+    </div>
+
+    <!-- شريط التسميع الصوتي المباشر -->
     <div id="speech-live-box" class="speech-live-box hidden">
+      <div class="speech-status">
         <span class="pulse-dot"></span>
-        <span id="speech-transcript">جاري الاستماع لتلاوتك... اقرأ الآن</span>
-        <span id="silence-timer-badge" class="silence-badge">إظهار تلقائي خلال: 5ث</span>
-        <span id="recite-feedback-icon" class="feedback-icon"></span>
+        <span id="speech-status-text">جاري الاستماع لتلاوتك...</span>
+      </div>
+      <p id="speech-transcript" class="speech-transcript">اقرأ الآية بصوت واضح...</p>
     </div>
+  </header>
 
-    <!-- القائمة الجانبية لفهرس السور -->
-    <aside id="sidebar" class="sidebar">
-        <div class="sidebar-header">
-            <h2>فهرس السور (114)</h2>
-            <button id="close-sidebar" class="icon-btn">✕</button>
-        </div>
-        <div class="search-box">
-            <input type="text" id="surah-search" placeholder="ابحث باسم السورة...">
-        </div>
-        <ul id="surah-list" class="surah-list"></ul>
-    </aside>
-
-    <div id="overlay" class="overlay"></div>
-
-    <!-- منطقة قراءة المصحف -->
-    <main class="quran-container">
-        <!-- الواجهة الافتتاحية المزخرفة (الفاتحة + أوائل البقرة بالزيتي والذهبي على كريمي) -->
-        <section id="opening-spread" class="opening-spread hidden">
-            <div class="spread-controls">
-                <span class="spread-badge">مصحف المدينة المنورة - طبعة مجمع الملك فهد</span>
-                <button id="continue-baqarah-btn" class="small-olive-btn">متابعة سورة البقرة كاملة ⬅️</button>
-            </div>
-            <div class="spread-pages">
-                <!-- الصفحة اليمنى: سورة الفاتحة -->
-                <div class="ornate-page right-page">
-                    <div class="ornate-frame-outer">
-                        <div class="ornate-frame-inner">
-                            <div class="ornate-surah-header">
-                                <span class="ornate-deco">❁</span>
-                                <h2>سُورَةُ ٱلْفَاتِحَةِ</h2>
-                                <span class="ornate-deco">❁</span>
-                            </div>
-                            <div class="ornate-medallion">
-                                <div id="opening-fatiha-ayahs" class="ornate-ayahs-body"></div>
-                            </div>
-                            <div class="ornate-footer-bar">مكية • آياتها ٧ • الصفحة ١</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- الصفحة اليسرى: أول 5 آيات من سورة البقرة -->
-                <div class="ornate-page left-page">
-                    <div class="ornate-frame-outer">
-                        <div class="ornate-frame-inner">
-                            <div class="ornate-surah-header">
-                                <span class="ornate-deco">❁</span>
-                                <h2>سُورَةُ ٱلْبَقَرَةِ</h2>
-                                <span class="ornate-deco">❁</span>
-                            </div>
-                            <div class="ornate-bismillah">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
-                            <div class="ornate-medallion">
-                                <div id="opening-baqarah-ayahs" class="ornate-ayahs-body"></div>
-                            </div>
-                            <div class="ornate-footer-bar">مدنية • أوائل السورة • الصفحة ٢</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- العرض القياسي لباقي السور بإطار مصحف المدينة -->
-        <section id="standard-mushaf-view">
-            <div class="surah-banner mushaf-header-frame">
-                <h2 id="banner-surah-name">سُورَةُ ٱلْفَاتِحَةِ</h2>
-                <p id="banner-surah-info">مكية - آياتها 7</p>
-                <small class="hint-text">اضغط على أي آية للتفسير الميسر • أو فعّل الميكروفون للتسميع الصوتي</small>
-            </div>
-
-            <div id="bismillah" class="bismillah">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
-
-            <div id="ayahs-container" class="ayahs-text mushaf-page-frame">
-                <div class="loader">جاري تحميل مصحف المدينة...</div>
-            </div>
-        </section>
-
-        <!-- مفتاح ألوان أحكام التجويد -->
-        <div id="tajweed-legend" class="tajweed-legend">
-            <span class="legend-title">دليل ألوان التجويد:</span>
-            <span class="tj-badge tj-iqlab">إقلاب</span>
-            <span class="tj-badge tj-idgham">إدغام بغنة</span>
-            <span class="tj-badge tj-ikhfa">إخفاء</span>
-            <span class="tj-badge tj-qalqalah">قلقلة</span>
-            <span class="tj-badge tj-madd">مد لازم/واجب</span>
-        </div>
-
-        <div class="surah-navigation">
-            <button id="prev-surah" class="nav-btn">السورة السابقة</button>
-            <button id="save-bookmark-btn" class="nav-btn primary">حفظ علامة هنا 🔖</button>
-            <button id="next-surah" class="nav-btn">السورة التالية</button>
-        </div>
-    </main>
-
-    <!-- نافذة التفسير الميسر -->
-    <div id="tafsir-modal" class="modal hidden">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3 id="tafsir-title">التفسير الميسر</h3>
-                <button id="close-tafsir" class="icon-btn">✕</button>
-            </div>
-            <div class="modal-body">
-                <p id="tafsir-ayah-text" class="modal-ayah"></p>
-                <hr class="divider">
-                <p id="tafsir-body-text" class="modal-text">جاري تحميل التفسير...</p>
-            </div>
-        </div>
+  <!-- القائمة الجانبية للسور والأجزاء -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <h2>فهرس السور (١١٤)</h2>
+      <button id="close-sidebar-btn" class="icon-btn">✕</button>
     </div>
-
-    <!-- نافذة مخارج الحروف وأحكام التجويد بالأمثلة الصوتية MP3 -->
-    <div id="tajweed-modal" class="modal hidden">
-        <div class="modal-content large">
-            <div class="modal-header">
-                <h3>دليل التجويد ومخارج الحروف (بالأمثلة الصوتية MP3)</h3>
-                <button id="close-tajweed" class="icon-btn">✕</button>
-            </div>
-            <div class="modal-body tajweed-guide">
-                <div class="guide-section">
-                    <h4>1. أحكام النون الساكنة والتنوين (اضغط للاستماع للمثال بصوت الحصري MP3)</h4>
-                    <ul class="audio-examples-list">
-                        <li>
-                            <div>
-                                <strong>الإظهار الحلقي (ء، هـ، ع، ح، غ، خ):</strong>
-                                <span class="quran-sample">﴿مِنْ خَوْفٍ﴾</span>
-                            </div>
-                            <button class="mp3-sample-btn" data-surah="106" data-ayah="4">🔊 استمع للمثال MP3</button>
-                        </li>
-                        <li>
-                            <div>
-                                <strong>الإدغام بغنة (ي، ن، م، و):</strong>
-                                <span class="quran-sample tj-idgham">﴿مِن مَّسَدٍ﴾</span>
-                            </div>
-                            <button class="mp3-sample-btn" data-surah="111" data-ayah="5">🔊 استمع للمثال MP3</button>
-                        </li>
-                        <li>
-                            <div>
-                                <strong>الإقلاب عند الباء (ب):</strong>
-                                <span class="quran-sample tj-iqlab">﴿مِنۢ بَعْدِ﴾</span>
-                            </div>
-                            <button class="mp3-sample-btn" data-surah="2" data-ayah="27">🔊 استمع للمثال MP3</button>
-                        </li>
-                        <li>
-                            <div>
-                                <strong>الإخفاء الحقيقي (15 حرفاً):</strong>
-                                <span class="quran-sample tj-ikhfa">﴿مِن شَرِّ مَا خَلَقَ﴾</span>
-                            </div>
-                            <button class="mp3-sample-btn" data-surah="113" data-ayah="2">🔊 استمع للمثال MP3</button>
-                        </li>
-                    </ul>
-                </div>
-
-                <div class="guide-section">
-                    <h4>2. القلقلة وأحكام المدود (بالصوت MP3)</h4>
-                    <ul class="audio-examples-list">
-                        <li>
-                            <div>
-                                <strong>القلقلة (ق، ط، ب، ج، د):</strong>
-                                <span class="quran-sample tj-qalqalah">﴿قُلْ هُوَ ٱللَّهُ أَحَدٌ﴾</span>
-                            </div>
-                            <button class="mp3-sample-btn" data-surah="112" data-ayah="1">🔊 استمع للمثال MP3</button>
-                        </li>
-                        <li>
-                            <div>
-                                <strong>المد اللازم والواجب (6 حركات):</strong>
-                                <span class="quran-sample tj-madd">﴿وَلَا ٱلضَّآلِّينَ﴾</span>
-                            </div>
-                            <button class="mp3-sample-btn" data-surah="1" data-ayah="7">🔊 استمع للمثال MP3</button>
-                        </li>
-                    </ul>
-                </div>
-
-                <div class="guide-section">
-                    <h4>3. مخارج الحروف الرئيسية الخمسة</h4>
-                    <ul>
-                        <li><strong>الجوف:</strong> الخلاء داخل الحلق والفم، وتخرج منه حروف المد الثلاثة (ا، و، ي).</li>
-                        <li><strong>الحلق:</strong> أقصى الحلق (ء، هـ)، وسط الحلق (ع، ح)، أدنى الحلق (غ، خ).</li>
-                        <li><strong>اللسان:</strong> ويحتوي على 10 مخارج تخرج منها 18 حرفاً.</li>
-                        <li><strong>الشفتان:</strong> وتخرج منهما 4 حروف: (ف) و(ب، م، و).</li>
-                        <li><strong>الخيشوم:</strong> أقصى الأنف، وتخرج منه صفة <strong>الغُنّة</strong>.</li>
-                    </ul>
-                </div>
-                <audio id="tajweed-sample-audio" preload="none"></audio>
-            </div>
-        </div>
+    <div class="search-box">
+      <input type="text" id="surah-search" placeholder="ابحث باسم السورة أو رقم الصفحة..." />
     </div>
+    <ul id="surah-list" class="surah-list"></ul>
+  </aside>
+  <div id="overlay" class="overlay"></div>
 
-    <!-- زرار واتساب العائم لمتابعة التسميع مع الشيوخ -->
-    <button id="whatsapp-btn" class="whatsapp-fab" title="تواصل مع شيخ لمتابعة التسميع عبر زوم">
-        💬 تسميع مع شيخ (واتساب)
-    </button>
+  <!-- حاوية صفحات المصحف الأفقية (السحب من اليمين لليسار) -->
+  <main id="mushaf-viewport" class="mushaf-viewport">
+    <div id="pages-track" class="pages-track">
+      <!-- يتم حقن الصفحات ديناميكياً هنا للتقليب الأفقي السلس -->
+    </div>
+  </main>
 
-    <div id="toast" class="toast">تم حفظ علامة القراءة</div>
+  <!-- زر الخروج من وضع القراءة الكاملة -->
+  <button id="exit-fullscreen-btn" class="exit-fs-fab hidden">✕ إظهار الأدوات</button>
 
-    <script src="app.js"></script>
-    <script>
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js');
-      }
-    </script>
+  <!-- مشغل الصوت العائم المصغر أثناء وضع القراءة -->
+  <div id="mini-player-pill" class="mini-player-pill hidden">
+    <button id="mini-play-pause-btn" class="mini-btn">⏸</button>
+    <span id="mini-reciter-name">الشيخ الحصري</span>
+  </div>
+
+  <!-- نافذة اختيار القارئ -->
+  <div id="reciter-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🎧 اختر القارئ</h3>
+        <button id="close-reciter-modal" class="icon-btn">✕</button>
+      </div>
+      <div id="reciters-list" class="reciters-grid"></div>
+    </div>
+  </div>
+
+  <!-- نافذة دليل ألوان التجويد -->
+  <div id="tajweed-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>📘 دليل ألوان التجويد</h3>
+        <button id="close-tajweed-modal" class="icon-btn">✕</button>
+      </div>
+      <div class="tajweed-legend-list">
+        <div class="legend-item"><span class="swatch tj-ghunnah">نّ / مّ</span><div><strong>الإدغام والغنة (الأخضر):</strong> غنة بمقدار حركتين في النون والميم المشددتين والإدغام بغنة والإخفاء.</div></div>
+        <div class="legend-item"><span class="swatch tj-qalqalah">ق ط ب ج د</span><div><strong>القلقلة (الأزرق):</strong> اهتزاز الصوت عند النطق بأحد حروف (قطب جد) ساكنة.</div></div>
+        <div class="legend-item"><span class="swatch tj-madd">آ / ىٓ</span><div><strong>المدود (الأحمر):</strong> إطالة الصوت بحرف المد ٤ أو ٦ حركات.</div></div>
+        <div class="legend-item"><span class="swatch tj-silent">ٱ / و۟</span><div><strong>حروف لا تُلفظ (الرمادي):</strong> همزة الوصل والحروف الزائدة رسماً.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- زر التسميع مع شيخ (واتساب) -->
+  <button id="whatsapp-sheikh-btn" class="whatsapp-fab" title="تسميع مباشر مع شيخ">
+    💬 تسميع مع شيخ
+  </button>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
 </body>
 </html>

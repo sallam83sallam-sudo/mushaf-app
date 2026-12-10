@@ -1,6 +1,6 @@
 const TOTAL_PAGES = 604;
 const TOTAL_GLOBAL_AYAHS = 6236;
-const DB_KEY = 'mushaf_hifz_tasmee_v12';
+const DB_KEY = 'mushaf_hifz_tasmee_v13';
 
 const TAJWEED_RULES_DATA = [
   {
@@ -136,7 +136,7 @@ function stripTajweedTags(rawText) {
 // --- تحميل البيانات المسبق ---
 async function initData() {
   try {
-    const savedPrefs = JSON.parse(localStorage.getItem('mushaf_prefs_v12') || '{}');
+    const savedPrefs = JSON.parse(localStorage.getItem('mushaf_prefs_v13') || localStorage.getItem('mushaf_prefs_v12') || '{}');
     if (savedPrefs.currentPage) state.currentPage = savedPrefs.currentPage;
     if (savedPrefs.fontSize) state.fontSize = savedPrefs.fontSize;
     if (savedPrefs.theme) state.theme = savedPrefs.theme;
@@ -148,7 +148,7 @@ async function initData() {
 
     applyVisualPrefs();
 
-    let rawData = localStorage.getItem(DB_KEY) || localStorage.getItem('mushaf_hifz_tasmee_v11') || localStorage.getItem('mushaf_hifz_tasmee_v10');
+    let rawData = localStorage.getItem(DB_KEY) || localStorage.getItem('mushaf_hifz_tasmee_v12') || localStorage.getItem('mushaf_hifz_tasmee_v11');
     if (!rawData) {
       $('splash-msg').textContent = 'جاري تحميل مصحف التجويد الملون (مرة واحدة فقط)...';
       const res = await fetch('https://api.alquran.cloud/v1/quran/quran-tajweed');
@@ -174,7 +174,7 @@ async function initData() {
 }
 
 function savePrefs() {
-  localStorage.setItem('mushaf_prefs_v12', JSON.stringify({
+  localStorage.setItem('mushaf_prefs_v13', JSON.stringify({
     currentPage: state.currentPage,
     fontSize: state.fontSize,
     theme: state.theme,
@@ -625,13 +625,16 @@ $('repeat-btn').onclick = () => {
   $('repeat-btn').textContent = `🔁 ${state.repeatCount}`;
 };
 
-// --- محرك التسميع الذكي (إعادة تشغيل تلقائية لكل آية + تجميع الكلمات + تلميح 5 ثوانٍ) ---
-let activeRec = null;
+// --- محرك التسميع المستمر v13 (كائن مايك واحد مستمر + حارس استيقاظ + تلميح 5 ثوانٍ) ---
+let persistentRec = null;
 let isTasmeeRunning = false;
+let isRecListening = false;
 let tasmeeQueue = [];
 let tasmeeIdx = 0;
 let autoHintTimer = null;
-let accumulatedAyahSpeech = '';
+let watchdogTimer = null;
+let sessionTranscriptOffset = 0;
+let currentAyahSpokenBuffer = '';
 
 function normalizeAr(txt) {
   return txt
@@ -644,17 +647,15 @@ function normalizeAr(txt) {
     .trim();
 }
 
-function playBeep(type) {
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.frequency.value = type === 'ok' ? 660 : 230;
-    gain.gain.value = 0.12;
-    osc.start();
-    setTimeout(() => { osc.stop(); ctx.close(); }, type === 'ok' ? 140 : 260);
-  } catch (e) {}
+function getAyahExpectedWords(item) {
+  const sObj = state.surahsList.find((x) => x.number === item.s);
+  const aObj = sObj ? sObj.ayahs.find((y) => y.numberInSurah === item.a) : null;
+  if (!aObj) return [];
+  let origClean = stripTajweedTags(aObj.text);
+  if (item.a === 1 && item.s !== 1 && item.s !== 9) {
+    origClean = origClean.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/, '');
+  }
+  return normalizeAr(origClean).split(' ').filter(Boolean);
 }
 
 function resetAutoHintTimer() {
@@ -671,6 +672,52 @@ function resetAutoHintTimer() {
   }, 5000);
 }
 
+function advanceToNextTasmeeAyah(markCurrentOk) {
+  clearTimeout(autoHintTimer);
+  const prev = tasmeeQueue[tasmeeIdx];
+  if (prev && markCurrentOk) {
+    const ayahEl = document.querySelector(`.ayah-span[data-s="${prev.s}"][data-a="${prev.a}"]`);
+    if (ayahEl) {
+      ayahEl.classList.remove('tasmee-err');
+      ayahEl.classList.add('revealed', 'tasmee-ok');
+      ayahEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+  currentAyahSpokenBuffer = '';
+  tasmeeIdx++;
+  renderCurrentTasmeePrompt();
+}
+
+function renderCurrentTasmeePrompt() {
+  const strip = $('live-tasmee-strip');
+  if (tasmeeIdx >= tasmeeQueue.length) {
+    isTasmeeRunning = false;
+    clearTimeout(autoHintTimer);
+    clearInterval(watchdogTimer);
+    if (persistentRec) { try { persistentRec.stop(); } catch (e) {} }
+    strip.innerHTML = `<div class="live-tasmee-top"><span>🏆 أحسنت! أتممت تسميع المقطع بالكامل</span><button id="stop-live-tasmee" class="creamy-btn">إغلاق</button></div>`;
+    $('stop-live-tasmee').onclick = stopLiveTasmee;
+    return;
+  }
+
+  const cur = tasmeeQueue[tasmeeIdx];
+  if (cur.page !== state.currentPage) renderPage(cur.page);
+
+  strip.innerHTML = `
+    <div class="live-tasmee-top">
+      <span>🎤 اقرأ آية (${cur.a}) — [${tasmeeIdx + 1}/${tasmeeQueue.length}]</span>
+      <div style="display:flex;gap:4px;">
+        <button id="skip-tasmee-ayah" class="creamy-btn">⏭ تخطي</button>
+        <button id="stop-live-tasmee" class="creamy-btn">⏹ إيقاف</button>
+      </div>
+    </div>
+    <div id="live-tasmee-words" class="live-tasmee-words" style="color:#555;">🎙️ المايك مفتوح باستمرار... ابدأ التلاوة</div>
+  `;
+  $('stop-live-tasmee').onclick = stopLiveTasmee;
+  $('skip-tasmee-ayah').onclick = () => advanceToNextTasmeeAyah(true);
+  resetAutoHintTimer();
+}
+
 function startLiveMushafTasmee() {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) { showToast('المتصفح لا يدعم التعرف الصوتي'); return; }
@@ -678,72 +725,41 @@ function startLiveMushafTasmee() {
 
   tasmeeQueue = buildQueueForPlayback(state.selStart ? 'selected' : 'page');
   if (!tasmeeQueue.length) return;
+
   tasmeeIdx = 0;
-  accumulatedAyahSpeech = '';
+  currentAyahSpokenBuffer = '';
+  sessionTranscriptOffset = 0;
   isTasmeeRunning = true;
 
   state.blindMode = true;
   document.body.classList.add('blind-mode');
   $('blind-mode-btn').classList.add('active');
+  $('live-tasmee-strip').classList.remove('hidden');
 
-  const strip = $('live-tasmee-strip');
-  strip.classList.remove('hidden');
+  if (!persistentRec) {
+    persistentRec = new SpeechRec();
+    persistentRec.lang = 'ar-SA';
+    persistentRec.continuous = true;
+    persistentRec.interimResults = true;
 
-  function renderCurrentPrompt() {
-    clearTimeout(autoHintTimer);
-    accumulatedAyahSpeech = '';
-    if (tasmeeIdx >= tasmeeQueue.length) {
-      isTasmeeRunning = false;
-      if (activeRec) { try { activeRec.stop(); } catch (e) {} }
-      strip.innerHTML = `<div class="live-tasmee-top"><span>🏆 أحسنت! أتممت تسميع المقطع بالكامل</span><button id="stop-live-tasmee" class="creamy-btn">إغلاق</button></div>`;
-      $('stop-live-tasmee').onclick = stopLiveTasmee;
-      playBeep('ok');
-      return;
-    }
-    const cur = tasmeeQueue[tasmeeIdx];
-    if (cur.page !== state.currentPage) renderPage(cur.page);
-    strip.innerHTML = `
-      <div class="live-tasmee-top">
-        <span>🎤 اقرأ الآن: آية (${cur.a}) — [${tasmeeIdx + 1} من ${tasmeeQueue.length}]</span>
-        <button id="stop-live-tasmee" class="creamy-btn">⏹ إيقاف</button>
-      </div>
-      <div id="live-tasmee-words" class="live-tasmee-words" style="color:#666;">🎙️ في انتظار صوتك (أو تظهر الآية تلقائياً بعد 5 ثوانٍ)...</div>
-    `;
-    $('stop-live-tasmee').onclick = stopLiveTasmee;
-    resetAutoHintTimer();
-  }
+    persistentRec.onstart = () => {
+      isRecListening = true;
+      sessionTranscriptOffset = 0;
+    };
 
-  function spawnRecognizerSession() {
-    if (!isTasmeeRunning) return;
-    if (activeRec) { try { activeRec.abort(); } catch (e) {} }
-
-    activeRec = new SpeechRec();
-    activeRec.lang = 'ar-SA';
-    activeRec.continuous = false;
-    activeRec.interimResults = true;
-
-    activeRec.onresult = (e) => {
+    persistentRec.onresult = (e) => {
       if (!isTasmeeRunning || tasmeeIdx >= tasmeeQueue.length) return;
       resetAutoHintTimer();
 
-      let currentSessionText = '';
-      for (let i = 0; i < e.results.length; i++) {
-        currentSessionText += ' ' + e.results[i][0].transcript;
+      let freshWordsText = '';
+      for (let i = sessionTranscriptOffset; i < e.results.length; i++) {
+        freshWordsText += ' ' + e.results[i][0].transcript;
       }
-      const fullSpoken = `${accumulatedAyahSpeech} ${currentSessionText}`.trim();
+      const combinedSpoken = `${currentAyahSpokenBuffer} ${freshWordsText}`.trim();
 
       const cur = tasmeeQueue[tasmeeIdx];
-      const sObj = state.surahsList.find((x) => x.number === cur.s);
-      const aObj = sObj ? sObj.ayahs.find((y) => y.numberInSurah === cur.a) : null;
-      if (!aObj) return;
-
-      let origClean = stripTajweedTags(aObj.text);
-      if (cur.a === 1 && cur.s !== 1 && cur.s !== 9) {
-        origClean = origClean.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/, '');
-      }
-
-      const expectedWords = normalizeAr(origClean).split(' ').filter(Boolean);
-      const spokenWords = normalizeAr(fullSpoken).split(' ').filter(Boolean);
+      const expectedWords = getAyahExpectedWords(cur);
+      const spokenWords = normalizeAr(combinedSpoken).split(' ').filter(Boolean);
 
       let matchedCount = 0;
       let feedbackHtml = '';
@@ -761,47 +777,52 @@ function startLiveMushafTasmee() {
       if (wordsBox) wordsBox.innerHTML = feedbackHtml;
 
       const accuracy = matchedCount / Math.max(1, expectedWords.length);
-      if (accuracy >= 0.72) {
-        clearTimeout(autoHintTimer);
-        const ayahEl = document.querySelector(`.ayah-span[data-s="${cur.s}"][data-a="${cur.a}"]`);
-        if (ayahEl) {
-          ayahEl.classList.remove('tasmee-err');
-          ayahEl.classList.add('revealed', 'tasmee-ok');
-          ayahEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-        playBeep('ok');
-        tasmeeIdx++;
-        renderCurrentPrompt();
-        try { activeRec.stop(); } catch (err) {}
-      } else if (e.results[e.results.length - 1].isFinal) {
-        accumulatedAyahSpeech = fullSpoken;
+      const lastExpectedWord = expectedWords[expectedWords.length - 1] || '';
+      const lastSpokenWord = spokenWords[spokenWords.length - 1] || '';
+      const reachedEndOfAyah = lastExpectedWord && lastSpokenWord && (lastSpokenWord === lastExpectedWord || (lastSpokenWord.length >= 3 && lastExpectedWord.includes(lastSpokenWord)));
+
+      if (accuracy >= 0.62 || (accuracy >= 0.45 && reachedEndOfAyah)) {
+        sessionTranscriptOffset = e.results.length;
+        advanceToNextTasmeeAyah(true);
       }
     };
 
-    activeRec.onend = () => {
+    persistentRec.onend = () => {
+      isRecListening = false;
       if (isTasmeeRunning && tasmeeIdx < tasmeeQueue.length) {
-        setTimeout(spawnRecognizerSession, 120);
+        setTimeout(() => {
+          if (isTasmeeRunning && !isRecListening) {
+            try { persistentRec.start(); } catch (err) {}
+          }
+        }, 150);
       }
     };
 
-    activeRec.onerror = (err) => {
+    persistentRec.onerror = (err) => {
+      isRecListening = false;
       if (err.error === 'not-allowed') {
         isTasmeeRunning = false;
         showToast('يرجى السماح بإذن المايكروفون في المتصفح');
       }
     };
-
-    try { activeRec.start(); } catch (e) {}
   }
 
-  renderCurrentPrompt();
-  spawnRecognizerSession();
+  renderCurrentTasmeePrompt();
+  try { persistentRec.start(); } catch (e) {}
+
+  clearInterval(watchdogTimer);
+  watchdogTimer = setInterval(() => {
+    if (isTasmeeRunning && !isRecListening && tasmeeIdx < tasmeeQueue.length) {
+      try { persistentRec.start(); } catch (e) {}
+    }
+  }, 1500);
 }
 
 function stopLiveTasmee() {
   isTasmeeRunning = false;
   clearTimeout(autoHintTimer);
-  if (activeRec) { try { activeRec.abort(); } catch (e) {} activeRec = null; }
+  clearInterval(watchdogTimer);
+  if (persistentRec) { try { persistentRec.stop(); } catch (e) {} }
   $('live-tasmee-strip').classList.add('hidden');
   state.blindMode = false;
   document.body.classList.remove('blind-mode');
@@ -991,7 +1012,7 @@ $('mushaf-viewport').addEventListener('touchend', (e) => {
 }, { passive: true });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=12').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=13').catch(() => {});
 }
 
 initData();

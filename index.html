@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body class="theme-cream tajweed-on">
 
@@ -46,23 +46,43 @@
     </div>
   </header>
 
-  <!-- الشريط الكريمي العائم عند تحديد الآيات -->
+  <!-- الشريط الكريمي + الكبسولة العائمة بأيقونة الشيخ والسهم المنسدل -->
   <div id="creamy-bar" class="creamy-bar hidden">
     <div class="creamy-info">
       <span id="selection-label">محدد: الفاتحة (1)</span>
-      <div class="range-inputs-box">
-        <span>من</span>
-        <input type="number" id="range-from-input" class="range-num-input" min="1" value="1" />
-        <span>إلى</span>
-        <input type="number" id="range-to-input" class="range-num-input" min="1" value="1" />
-        <button id="apply-range-btn" class="creamy-chip active-chip">تحديد</button>
+
+      <!-- الكبسولة العائمة: أيقونة الشيخ + سهم القائمة المنسدلة -->
+      <div class="sheikh-capsule-wrap">
+        <div class="sheikh-capsule">
+          <button id="capsule-play-btn" class="capsule-main-btn">🎧 تلاوة المحدد</button>
+          <button id="capsule-arrow-btn" class="capsule-arrow-btn" title="خيارات التلاوة المخصصة">▾</button>
+        </div>
+
+        <!-- القائمة المنسدلة للتلاوة المخصصة -->
+        <div id="sheikh-dropdown" class="sheikh-dropdown hidden">
+          <button class="drop-item" data-scope="selected">▶ تلاوة المحدد حالياً</button>
+          <button class="drop-item" data-scope="custom">🔢 تلاوة مخصصة (من آية ... إلى ...)</button>
+          <button class="drop-item" data-scope="page">📄 الصفحة الحالية كاملة</button>
+          <button class="drop-item" data-scope="surah">📖 السورة الحالية كاملة</button>
+          <button class="drop-item gold-item" data-scope="quran">🕌 القرآن الكريم كاملاً</button>
+
+          <div id="custom-range-panel" class="custom-range-panel hidden">
+            <div class="custom-inputs-row">
+              <span>من</span>
+              <input type="number" id="range-from-input" class="range-num-input" min="1" value="1" />
+              <span>إلى</span>
+              <input type="number" id="range-to-input" class="range-num-input" min="1" value="5" />
+            </div>
+            <button id="apply-custom-play-btn" class="creamy-btn primary" style="width:100%;margin-top:6px;">▶ ابدأ التلاوة المخصصة</button>
+          </div>
+        </div>
       </div>
-      <button id="select-full-surah-chip" class="creamy-chip">السورة كاملة</button>
-      <button id="select-to-end-chip" class="creamy-chip">لنهاية الصفحة</button>
+
+      <button id="select-to-end-quran-chip" class="creamy-chip" title="تحديد من هذه الآية لآخر المصحف">لآخر المصحف</button>
     </div>
+
     <div class="creamy-actions">
-      <button id="act-play-sel" class="creamy-btn primary">▶ تلاوة</button>
-      <button id="act-tasmee" class="creamy-btn primary">🎤 تسميع</button>
+      <button id="act-tasmee" class="creamy-btn primary">🎤 تسميع المحدد</button>
       <button id="act-whatsapp" class="creamy-btn whatsapp-btn">🟢 واتساب</button>
       <button id="act-tafsir" class="creamy-btn">📖 التفسير</button>
       <button id="act-note" class="creamy-btn">📝 ملاحظة</button>
@@ -77,7 +97,7 @@
     <div id="mushaf-page-frame" class="mushaf-page-frame">
       <div id="ayahs-container" class="ayahs-container"></div>
 
-      <!-- مفتاح ألوان التجويد التفاعلي أسفل الصفحة (اضغط على أي حكم للشرح والاستماع) -->
+      <!-- مفتاح ألوان التجويد التفاعلي أسفل الصفحة -->
       <div id="tajweed-legend" class="tajweed-legend" title="اضغط على أي حكم للاستماع لشرحه ومثاله">
         <span data-rule="madd6"><i class="dot tj-madd6"></i> مد 6 حركات لزوماً</span>
         <span data-rule="madd45"><i class="dot tj-madd45"></i> مد واجب 4 أو 5</span>
@@ -136,7 +156,6 @@
         <button id="resume-last-read-btn" class="resume-pill-btn">متابعة القراءة ←</button>
       </div>
 
-      <!-- التبويبات الأفقية الستة (شاملة دليل التجويد الناطق) -->
       <div class="horizontal-tabs">
         <button class="h-tab active" data-tab="tab-surahs">السور</button>
         <button class="h-tab" data-tab="tab-juz">الأجزاء</button>
@@ -284,6 +303,6 @@
 
   <div id="toast" class="toast"></div>
   <audio id="quran-audio" preload="auto"></audio>
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

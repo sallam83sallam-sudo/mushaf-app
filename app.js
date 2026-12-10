@@ -1,7 +1,7 @@
 const TOTAL_PAGES = 604;
-const DB_KEY = 'mushaf_hifz_tasmee_v11';
+const TOTAL_GLOBAL_AYAHS = 6236;
+const DB_KEY = 'mushaf_hifz_tasmee_v12';
 
-// قاعدة بيانات أحكام التجويد الثمانية (شرح صوتي + مثال قرآني مسموع بصوت الشيخ)
 const TAJWEED_RULES_DATA = [
   {
     id: 'madd6',
@@ -72,6 +72,7 @@ const TAJWEED_RULES_DATA = [
 const state = {
   surahsList: [],
   pagesMap: {},
+  allAyahsFlat: [],
   currentPage: 1,
   fontSize: 1.5,
   theme: 'cream',
@@ -132,10 +133,10 @@ function stripTajweedTags(rawText) {
   return rawText.replace(/\[[a-z](?::\d+)?\[([^\]]+)\]/g, '$1');
 }
 
-// --- تحميل البيانات المسبق وتخزينها محلياً ---
+// --- تحميل البيانات المسبق ---
 async function initData() {
   try {
-    const savedPrefs = JSON.parse(localStorage.getItem('mushaf_prefs_v11') || '{}');
+    const savedPrefs = JSON.parse(localStorage.getItem('mushaf_prefs_v12') || '{}');
     if (savedPrefs.currentPage) state.currentPage = savedPrefs.currentPage;
     if (savedPrefs.fontSize) state.fontSize = savedPrefs.fontSize;
     if (savedPrefs.theme) state.theme = savedPrefs.theme;
@@ -147,7 +148,7 @@ async function initData() {
 
     applyVisualPrefs();
 
-    let rawData = localStorage.getItem(DB_KEY) || localStorage.getItem('mushaf_hifz_tasmee_v10');
+    let rawData = localStorage.getItem(DB_KEY) || localStorage.getItem('mushaf_hifz_tasmee_v11') || localStorage.getItem('mushaf_hifz_tasmee_v10');
     if (!rawData) {
       $('splash-msg').textContent = 'جاري تحميل مصحف التجويد الملون (مرة واحدة فقط)...';
       const res = await fetch('https://api.alquran.cloud/v1/quran/quran-tajweed');
@@ -173,7 +174,7 @@ async function initData() {
 }
 
 function savePrefs() {
-  localStorage.setItem('mushaf_prefs_v11', JSON.stringify({
+  localStorage.setItem('mushaf_prefs_v12', JSON.stringify({
     currentPage: state.currentPage,
     fontSize: state.fontSize,
     theme: state.theme,
@@ -198,19 +199,23 @@ function applyVisualPrefs() {
 
 function buildPagesIndex() {
   state.pagesMap = {};
+  state.allAyahsFlat = [];
   state.surahsList.forEach((surah) => {
     surah.ayahs.forEach((ayah) => {
       const p = ayah.page;
       if (!state.pagesMap[p]) state.pagesMap[p] = [];
-      state.pagesMap[p].push({
+      const itemObj = {
         surahNumber: surah.number,
         surahName: surah.name,
         ayahNumber: ayah.numberInSurah,
         globalNumber: ayah.number,
         rawText: ayah.text,
+        page: p,
         juz: ayah.juz,
         hizbQuarter: ayah.hizbQuarter
-      });
+      };
+      state.pagesMap[p].push(itemObj);
+      state.allAyahsFlat.push(itemObj);
     });
   });
 }
@@ -253,7 +258,7 @@ function renderPage(pageNum) {
     }
 
     const formattedHtml = parseTajweedHtml(raw);
-    const isSel = isAyahSelected(item.surahNumber, item.ayahNumber);
+    const isSel = isGlobalAyahSelected(item.globalNumber);
 
     html += `<span class="ayah-span ${isSel ? 'selected' : ''}" data-s="${item.surahNumber}" data-a="${item.ayahNumber}" data-g="${item.globalNumber}"><span class="ayah-text-body">${formattedHtml}</span><span class="ayah-num">﴿${item.ayahNumber}﴾</span></span> `;
   });
@@ -327,13 +332,12 @@ $('close-tj-modal').onclick = () => {
   $('tajweed-detail-modal').classList.add('hidden');
 };
 
-// --- تحديد الآيات وكشفها باللمس ---
-function isAyahSelected(s, a) {
+// --- التحديد الذكي الممتد عبر السور والصفحات ---
+function isGlobalAyahSelected(globalNum) {
   if (!state.selStart || !state.selEnd) return false;
-  if (state.selStart.s !== s) return false;
-  const minA = Math.min(state.selStart.a, state.selEnd.a);
-  const maxA = Math.max(state.selStart.a, state.selEnd.a);
-  return a >= minA && a <= maxA;
+  const minG = Math.min(state.selStart.g, state.selEnd.g);
+  const maxG = Math.max(state.selStart.g, state.selEnd.g);
+  return globalNum >= minG && globalNum <= maxG;
 }
 
 function onAyahTap(el) {
@@ -346,7 +350,7 @@ function onAyahTap(el) {
     return;
   }
 
-  if (!state.selStart || state.selStart.s !== s || (state.selStart.a !== state.selEnd.a)) {
+  if (!state.selStart || state.selStart.g !== state.selEnd.g) {
     state.selStart = { s, a, g };
     state.selEnd = { s, a, g };
   } else {
@@ -358,30 +362,65 @@ function onAyahTap(el) {
 function updateSelectionUI() {
   if (!state.selStart) {
     $('creamy-bar').classList.add('hidden');
+    $('sheikh-dropdown').classList.add('hidden');
     document.querySelectorAll('.ayah-span.selected').forEach((x) => x.classList.remove('selected'));
     return;
   }
 
-  const sObj = state.surahsList.find((x) => x.number === state.selStart.s);
-  const minA = Math.min(state.selStart.a, state.selEnd.a);
-  const maxA = Math.max(state.selStart.a, state.selEnd.a);
+  const firstObj = state.selStart.g <= state.selEnd.g ? state.selStart : state.selEnd;
+  const lastObj = state.selStart.g <= state.selEnd.g ? state.selEnd : state.selStart;
+  const sStartObj = state.surahsList.find((x) => x.number === firstObj.s);
+  const sEndObj = state.surahsList.find((x) => x.number === lastObj.s);
 
   $('creamy-bar').classList.remove('hidden');
-  $('selection-label').textContent = minA === maxA
-    ? `${sObj.name} (${minA})`
-    : `${sObj.name} (${minA} - ${maxA})`;
 
-  $('range-from-input').max = sObj.ayahs.length;
-  $('range-to-input').max = sObj.ayahs.length;
-  $('range-from-input').value = minA;
-  $('range-to-input').value = maxA;
+  if (firstObj.g === lastObj.g) {
+    $('selection-label').textContent = `${sStartObj.name} (${firstObj.a})`;
+  } else if (firstObj.s === lastObj.s) {
+    $('selection-label').textContent = `${sStartObj.name} (${firstObj.a} - ${lastObj.a})`;
+  } else {
+    $('selection-label').textContent = `${sStartObj.name} (${firstObj.a}) ⬅ ${sEndObj.name} (${lastObj.a})`;
+  }
+
+  $('range-from-input').max = sStartObj.ayahs.length;
+  $('range-to-input').max = sStartObj.ayahs.length;
+  $('range-from-input').value = firstObj.a;
+  $('range-to-input').value = firstObj.s === lastObj.s ? lastObj.a : sStartObj.ayahs.length;
 
   document.querySelectorAll('.ayah-span').forEach((el) => {
-    el.classList.toggle('selected', isAyahSelected(Number(el.dataset.s), Number(el.dataset.a)));
+    el.classList.toggle('selected', isGlobalAyahSelected(Number(el.dataset.g)));
   });
 }
 
-$('apply-range-btn').onclick = () => {
+// --- الكبسولة العائمة (أيقونة الشيخ + السهم المنسدل) ---
+$('capsule-play-btn').onclick = () => {
+  $('sheikh-dropdown').classList.add('hidden');
+  state.currentRepeat = 0;
+  state.queue = buildQueueForPlayback('selected');
+  playQueueItem(0);
+};
+
+$('capsule-arrow-btn').onclick = (e) => {
+  e.stopPropagation();
+  $('sheikh-dropdown').classList.toggle('hidden');
+};
+
+document.querySelectorAll('.drop-item').forEach((btn) => {
+  btn.onclick = () => {
+    const scope = btn.dataset.scope;
+    if (scope === 'custom') {
+      $('custom-range-panel').classList.toggle('hidden');
+      return;
+    }
+    $('sheikh-dropdown').classList.add('hidden');
+    $('custom-range-panel').classList.add('hidden');
+    state.currentRepeat = 0;
+    state.queue = buildQueueForPlayback(scope);
+    playQueueItem(0);
+  };
+});
+
+$('apply-custom-play-btn').onclick = () => {
   if (!state.selStart) return;
   const sObj = state.surahsList.find((x) => x.number === state.selStart.s);
   const maxAllowed = sObj.ayahs.length;
@@ -394,40 +433,37 @@ $('apply-range-btn').onclick = () => {
   state.selStart = { s: sObj.number, a: fromVal, g: aStart.number };
   state.selEnd = { s: sObj.number, a: toVal, g: aEnd.number };
   updateSelectionUI();
-  showToast(`تم تحديد من آية ${fromVal} إلى ${toVal}`);
+
+  $('sheikh-dropdown').classList.add('hidden');
+  $('custom-range-panel').classList.add('hidden');
+  state.currentRepeat = 0;
+  state.queue = buildQueueForPlayback('selected');
+  playQueueItem(0);
 };
 
-$('select-full-surah-chip').onclick = () => {
+$('select-to-end-quran-chip').onclick = () => {
   if (!state.selStart) return;
-  const sObj = state.surahsList.find((x) => x.number === state.selStart.s);
-  const first = sObj.ayahs[0];
-  const last = sObj.ayahs[sObj.ayahs.length - 1];
-  state.selStart = { s: sObj.number, a: first.numberInSurah, g: first.number };
-  state.selEnd = { s: sObj.number, a: last.numberInSurah, g: last.number };
+  const lastAyah = state.allAyahsFlat[state.allAyahsFlat.length - 1];
+  state.selEnd = { s: lastAyah.surahNumber, a: lastAyah.ayahNumber, g: lastAyah.globalNumber };
   updateSelectionUI();
-  showToast(`تم تحديد ${sObj.name} بالكامل (${last.numberInSurah} آية)`);
-};
-
-$('select-to-end-chip').onclick = () => {
-  if (!state.selStart) return;
-  const pageItems = (state.pagesMap[state.currentPage] || []).filter((x) => x.surahNumber === state.selStart.s);
-  if (!pageItems.length) return;
-  const last = pageItems[pageItems.length - 1];
-  state.selEnd = { s: last.surahNumber, a: last.ayahNumber, g: last.globalNumber };
-  updateSelectionUI();
+  showToast('تم التحديد من موضعك إلى آخر المصحف الشريف');
 };
 
 $('close-creamy-btn').onclick = () => { state.selStart = null; state.selEnd = null; updateSelectionUI(); };
 
 function getSelectedTextFormatted() {
   if (!state.selStart) return '';
-  const sObj = state.surahsList.find((x) => x.number === state.selStart.s);
-  const minA = Math.min(state.selStart.a, state.selEnd.a);
-  const maxA = Math.max(state.selStart.a, state.selEnd.a);
-  const lines = sObj.ayahs
-    .filter((x) => x.numberInSurah >= minA && x.numberInSurah <= maxA)
-    .map((x) => `${stripTajweedTags(x.text)} ﴿${x.numberInSurah}﴾`);
-  return `﴿ ${lines.join(' ')} ﴾\n[${sObj.name}: ${minA === maxA ? minA : `${minA}-${maxA}`}] — مصحف الحفظ والتسميع`;
+  const minG = Math.min(state.selStart.g, state.selEnd.g);
+  const maxG = Math.max(state.selStart.g, state.selEnd.g);
+  const slice = state.allAyahsFlat.filter((x) => x.globalNumber >= minG && x.globalNumber <= maxG);
+  if (!slice.length) return '';
+  const first = slice[0];
+  const last = slice[slice.length - 1];
+  const lines = slice.slice(0, 40).map((x) => `${stripTajweedTags(x.rawText)} ﴿${x.ayahNumber}﴾`);
+  const header = first.surahNumber === last.surahNumber
+    ? `[${first.surahName}: ${first.ayahNumber === last.ayahNumber ? first.ayahNumber : `${first.ayahNumber}-${last.ayahNumber}`}]`
+    : `[${first.surahName} (${first.ayahNumber}) - ${last.surahName} (${last.ayahNumber})]`;
+  return `﴿ ${lines.join(' ')} ﴾\n${header} — مصحف الحفظ والتسميع`;
 }
 
 $('act-copy').onclick = () => {
@@ -490,29 +526,27 @@ $('act-tafsir').onclick = async () => {
 };
 $('close-tafsir-modal').onclick = () => $('tafsir-modal').classList.add('hidden');
 
-// --- التلاوة الصوتية ---
-function buildQueueForPlayback(useSelectionOnly) {
-  if (useSelectionOnly && state.selStart) {
-    const sObj = state.surahsList.find((x) => x.number === state.selStart.s);
-    const minA = Math.min(state.selStart.a, state.selEnd.a);
-    const maxA = Math.max(state.selStart.a, state.selEnd.a);
-    return sObj.ayahs
-      .filter((x) => x.numberInSurah >= minA && x.numberInSurah <= maxA)
-      .map((x) => ({ g: x.number, s: sObj.number, a: x.numberInSurah, page: x.page }));
+// --- بناء قائمة التلاوة لأي نطاق ---
+function buildQueueForPlayback(scope) {
+  if (scope === 'selected' && state.selStart) {
+    const minG = Math.min(state.selStart.g, state.selEnd.g);
+    const maxG = Math.max(state.selStart.g, state.selEnd.g);
+    return state.allAyahsFlat
+      .filter((x) => x.globalNumber >= minG && x.globalNumber <= maxG)
+      .map((x) => ({ g: x.globalNumber, s: x.surahNumber, a: x.ayahNumber, page: x.page }));
   }
 
-  if (state.playMode === 'quran') {
-    const all = [];
-    state.surahsList.forEach((s) => {
-      if (s.number >= (state.pagesMap[state.currentPage][0].surahNumber)) {
-        s.ayahs.forEach((a) => all.push({ g: a.number, s: s.number, a: a.numberInSurah, page: a.page }));
-      }
-    });
-    return all;
+  if (scope === 'quran' || state.playMode === 'quran') {
+    const startG = state.selStart
+      ? Math.min(state.selStart.g, state.selEnd.g)
+      : state.pagesMap[state.currentPage][0].globalNumber;
+    return state.allAyahsFlat
+      .filter((x) => x.globalNumber >= startG)
+      .map((x) => ({ g: x.globalNumber, s: x.surahNumber, a: x.ayahNumber, page: x.page }));
   }
 
-  if (state.playMode === 'surah') {
-    const curSurahNum = state.pagesMap[state.currentPage][0].surahNumber;
+  if (scope === 'surah' || state.playMode === 'surah') {
+    const curSurahNum = state.selStart ? state.selStart.s : state.pagesMap[state.currentPage][0].surahNumber;
     const sObj = state.surahsList.find((x) => x.number === curSurahNum);
     return sObj.ayahs.map((x) => ({ g: x.number, s: sObj.number, a: x.numberInSurah, page: x.page }));
   }
@@ -564,13 +598,7 @@ audio.onended = () => playQueueItem(state.queueIdx + 1);
 $('play-pause-btn').onclick = () => {
   if (state.isPlaying) { stopPlayback(); return; }
   state.currentRepeat = 0;
-  state.queue = buildQueueForPlayback(false);
-  playQueueItem(0);
-};
-
-$('act-play-sel').onclick = () => {
-  state.currentRepeat = 0;
-  state.queue = buildQueueForPlayback(true);
+  state.queue = buildQueueForPlayback(state.selStart ? 'selected' : state.playMode);
   playQueueItem(0);
 };
 
@@ -597,11 +625,13 @@ $('repeat-btn').onclick = () => {
   $('repeat-btn').textContent = `🔁 ${state.repeatCount}`;
 };
 
-// --- محرك التسميع المباشر بالمايك + مؤقت التلميح التلقائي بعد 5 ثوانٍ ---
+// --- محرك التسميع الذكي (إعادة تشغيل تلقائية لكل آية + تجميع الكلمات + تلميح 5 ثوانٍ) ---
 let activeRec = null;
+let isTasmeeRunning = false;
 let tasmeeQueue = [];
 let tasmeeIdx = 0;
 let autoHintTimer = null;
+let accumulatedAyahSpeech = '';
 
 function normalizeAr(txt) {
   return txt
@@ -629,7 +659,7 @@ function playBeep(type) {
 
 function resetAutoHintTimer() {
   clearTimeout(autoHintTimer);
-  if (!activeRec || tasmeeIdx >= tasmeeQueue.length) return;
+  if (!isTasmeeRunning || tasmeeIdx >= tasmeeQueue.length) return;
   autoHintTimer = setTimeout(() => {
     const cur = tasmeeQueue[tasmeeIdx];
     if (!cur) return;
@@ -646,9 +676,11 @@ function startLiveMushafTasmee() {
   if (!SpeechRec) { showToast('المتصفح لا يدعم التعرف الصوتي'); return; }
   if (state.isPlaying) stopPlayback();
 
-  tasmeeQueue = buildQueueForPlayback(Boolean(state.selStart));
+  tasmeeQueue = buildQueueForPlayback(state.selStart ? 'selected' : 'page');
   if (!tasmeeQueue.length) return;
   tasmeeIdx = 0;
+  accumulatedAyahSpeech = '';
+  isTasmeeRunning = true;
 
   state.blindMode = true;
   document.body.classList.add('blind-mode');
@@ -657,15 +689,12 @@ function startLiveMushafTasmee() {
   const strip = $('live-tasmee-strip');
   strip.classList.remove('hidden');
 
-  if (activeRec) { try { activeRec.stop(); } catch (e) {} }
-  activeRec = new SpeechRec();
-  activeRec.lang = 'ar-SA';
-  activeRec.continuous = true;
-  activeRec.interimResults = true;
-
   function renderCurrentPrompt() {
     clearTimeout(autoHintTimer);
+    accumulatedAyahSpeech = '';
     if (tasmeeIdx >= tasmeeQueue.length) {
+      isTasmeeRunning = false;
+      if (activeRec) { try { activeRec.stop(); } catch (e) {} }
       strip.innerHTML = `<div class="live-tasmee-top"><span>🏆 أحسنت! أتممت تسميع المقطع بالكامل</span><button id="stop-live-tasmee" class="creamy-btn">إغلاق</button></div>`;
       $('stop-live-tasmee').onclick = stopLiveTasmee;
       playBeep('ok');
@@ -684,70 +713,95 @@ function startLiveMushafTasmee() {
     resetAutoHintTimer();
   }
 
+  function spawnRecognizerSession() {
+    if (!isTasmeeRunning) return;
+    if (activeRec) { try { activeRec.abort(); } catch (e) {} }
+
+    activeRec = new SpeechRec();
+    activeRec.lang = 'ar-SA';
+    activeRec.continuous = false;
+    activeRec.interimResults = true;
+
+    activeRec.onresult = (e) => {
+      if (!isTasmeeRunning || tasmeeIdx >= tasmeeQueue.length) return;
+      resetAutoHintTimer();
+
+      let currentSessionText = '';
+      for (let i = 0; i < e.results.length; i++) {
+        currentSessionText += ' ' + e.results[i][0].transcript;
+      }
+      const fullSpoken = `${accumulatedAyahSpeech} ${currentSessionText}`.trim();
+
+      const cur = tasmeeQueue[tasmeeIdx];
+      const sObj = state.surahsList.find((x) => x.number === cur.s);
+      const aObj = sObj ? sObj.ayahs.find((y) => y.numberInSurah === cur.a) : null;
+      if (!aObj) return;
+
+      let origClean = stripTajweedTags(aObj.text);
+      if (cur.a === 1 && cur.s !== 1 && cur.s !== 9) {
+        origClean = origClean.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/, '');
+      }
+
+      const expectedWords = normalizeAr(origClean).split(' ').filter(Boolean);
+      const spokenWords = normalizeAr(fullSpoken).split(' ').filter(Boolean);
+
+      let matchedCount = 0;
+      let feedbackHtml = '';
+      expectedWords.forEach((expW) => {
+        const found = spokenWords.some((spkW) => spkW === expW || (spkW.length >= 3 && (expW.includes(spkW) || spkW.includes(expW))));
+        if (found) {
+          matchedCount++;
+          feedbackHtml += `<span class="word-ok">${expW}</span> `;
+        } else {
+          feedbackHtml += `<span class="word-warn">${expW}</span> `;
+        }
+      });
+
+      const wordsBox = $('live-tasmee-words');
+      if (wordsBox) wordsBox.innerHTML = feedbackHtml;
+
+      const accuracy = matchedCount / Math.max(1, expectedWords.length);
+      if (accuracy >= 0.72) {
+        clearTimeout(autoHintTimer);
+        const ayahEl = document.querySelector(`.ayah-span[data-s="${cur.s}"][data-a="${cur.a}"]`);
+        if (ayahEl) {
+          ayahEl.classList.remove('tasmee-err');
+          ayahEl.classList.add('revealed', 'tasmee-ok');
+          ayahEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        playBeep('ok');
+        tasmeeIdx++;
+        renderCurrentPrompt();
+        try { activeRec.stop(); } catch (err) {}
+      } else if (e.results[e.results.length - 1].isFinal) {
+        accumulatedAyahSpeech = fullSpoken;
+      }
+    };
+
+    activeRec.onend = () => {
+      if (isTasmeeRunning && tasmeeIdx < tasmeeQueue.length) {
+        setTimeout(spawnRecognizerSession, 120);
+      }
+    };
+
+    activeRec.onerror = (err) => {
+      if (err.error === 'not-allowed') {
+        isTasmeeRunning = false;
+        showToast('يرجى السماح بإذن المايكروفون في المتصفح');
+      }
+    };
+
+    try { activeRec.start(); } catch (e) {}
+  }
+
   renderCurrentPrompt();
-
-  activeRec.onresult = (e) => {
-    if (tasmeeIdx >= tasmeeQueue.length) return;
-    resetAutoHintTimer();
-
-    const transcript = e.results[e.results.length - 1][0].transcript;
-    const isFinal = e.results[e.results.length - 1].isFinal;
-
-    const cur = tasmeeQueue[tasmeeIdx];
-    const sObj = state.surahsList.find((x) => x.number === cur.s);
-    const aObj = sObj ? sObj.ayahs.find((y) => y.numberInSurah === cur.a) : null;
-    if (!aObj) return;
-
-    let origClean = stripTajweedTags(aObj.text);
-    if (cur.a === 1 && cur.s !== 1 && cur.s !== 9) {
-      origClean = origClean.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/, '');
-    }
-
-    const expectedWords = normalizeAr(origClean).split(' ').filter(Boolean);
-    const spokenWords = normalizeAr(transcript).split(' ').filter(Boolean);
-
-    let matchedCount = 0;
-    let feedbackHtml = '';
-    expectedWords.forEach((expW, i) => {
-      const spkW = spokenWords[i];
-      if (!spkW) {
-        feedbackHtml += `<span class="word-warn">${expW}</span> `;
-      } else if (spkW === expW || expW.includes(spkW) || spkW.includes(expW)) {
-        matchedCount++;
-        feedbackHtml += `<span class="word-ok">${expW}</span> `;
-      } else {
-        feedbackHtml += `<span class="word-err">${spkW}</span> `;
-      }
-    });
-
-    const wordsBox = $('live-tasmee-words');
-    if (wordsBox) wordsBox.innerHTML = feedbackHtml;
-
-    const ayahEl = document.querySelector(`.ayah-span[data-s="${cur.s}"][data-a="${cur.a}"]`);
-    const accuracy = matchedCount / Math.max(1, expectedWords.length);
-
-    if (accuracy >= 0.75) {
-      clearTimeout(autoHintTimer);
-      if (ayahEl) {
-        ayahEl.classList.remove('tasmee-err');
-        ayahEl.classList.add('revealed', 'tasmee-ok');
-      }
-      playBeep('ok');
-      tasmeeIdx++;
-      setTimeout(renderCurrentPrompt, 550);
-    } else if (isFinal && spokenWords.length >= expectedWords.length) {
-      if (ayahEl) ayahEl.classList.add('revealed', 'tasmee-err');
-      playBeep('err');
-    }
-  };
-
-  activeRec.onerror = () => showToast('تأكد من السماح بالمايكروفون في المتصفح');
-  activeRec.start();
+  spawnRecognizerSession();
 }
 
 function stopLiveTasmee() {
+  isTasmeeRunning = false;
   clearTimeout(autoHintTimer);
-  if (activeRec) { try { activeRec.stop(); } catch (e) {} activeRec = null; }
+  if (activeRec) { try { activeRec.abort(); } catch (e) {} activeRec = null; }
   $('live-tasmee-strip').classList.add('hidden');
   state.blindMode = false;
   document.body.classList.remove('blind-mode');
@@ -775,7 +829,7 @@ function triggerSalawatReminder() {
   $('salawat-banner').classList.remove('hidden');
   setTimeout(() => $('salawat-banner').classList.add('hidden'), 9000);
 
-  if (!state.isPlaying && !activeRec && 'speechSynthesis' in window) {
+  if (!state.isPlaying && !isTasmeeRunning && 'speechSynthesis' in window) {
     speakArabicText('صلِّ على محمد، صلِّ على محمد');
   }
 }
@@ -801,7 +855,7 @@ function populateIndexes() {
   let juzOptions = '';
   for (let j = 1; j <= 30; j++) {
     juzOptions += `<option value="${j}">الجزء ${j}</option>`;
-    const firstItem = Object.values(state.pagesMap).flat().find((x) => x.juz === j);
+    const firstItem = state.allAyahsFlat.find((x) => x.juz === j);
     const p = firstItem ? firstItem.page : 1;
     juzHtml += `
       <div class="juz-card">
@@ -937,7 +991,7 @@ $('mushaf-viewport').addEventListener('touchend', (e) => {
 }, { passive: true });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=11').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=12').catch(() => {});
 }
 
 initData();

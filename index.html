@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#163326" />
+  <meta name="theme-color" content="#166544" />
   <title>مصحف الحفظ والتسميع</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
@@ -122,11 +122,15 @@
 
     <button id="play-pause-btn" class="play-main-btn" type="button" title="تشغيل / إيقاف">▶</button>
 
-    <select id="reciter-select" class="creamy-select" title="اختر القارئ (25 قارئاً)">
+    <select id="reciter-select" class="creamy-select" title="اختر القارئ">
       <option value="ar.farisabbad">فارس عباد</option>
+      <option value="ar.minshawi">محمد صديق المنشاوي</option>
+      <option value="ar.abdulbasitmurattal">عبدالباسط عبدالصمد</option>
+      <option value="ar.alafasy">مشاري راشد العفاسي</option>
+      <option value="ar.husary">محمود خليل الحصري</option>
+      <option value="ar.mahermuaiqly">ماهر المعيقلي</option>
       <option value="ar.yasseraldossari">ياسر الدوسري</option>
       <option value="ar.muhammadayyoub">محمد أيوب</option>
-      <option value="ar.mahermuaiqly">ماهر المعيقلي</option>
       <option value="ar.hudhaify">علي الحذيفي</option>
       <option value="ar.abdurrahmansudais">عبدالرحمن السديس</option>
       <option value="ar.mahmoudalialbanna">محمود علي البنا</option>
@@ -135,10 +139,6 @@
       <option value="ar.khalidaljalil">خالد الجليل</option>
       <option value="ar.ibrahimalakhdar">إبراهيم الأخضر</option>
       <option value="ar.muhammadalbarrak">محمد البراك</option>
-      <option value="ar.alafasy">مشاري راشد العفاسي</option>
-      <option value="ar.abdulbasitmurattal">عبدالباسط عبدالصمد</option>
-      <option value="ar.husary">محمود خليل الحصري</option>
-      <option value="ar.minshawi">محمد صديق المنشاوي</option>
       <option value="ar.muhammadjibreel">محمد جبريل</option>
       <option value="ar.saoodshuraym">سعود الشريم</option>
       <option value="ar.saadalghamdi">سعد الغامدي</option>
@@ -176,12 +176,13 @@
       </div>
 
       <div class="setting-row">
-        <span>لون خلفية المصحف</span>
+        <span>تدرج لون خلفية المصحف</span>
         <div class="swatches">
-          <button class="swatch-btn active" type="button" data-theme="cream" title="كريمي">كريمي</button>
-          <button class="swatch-btn" type="button" data-theme="sepia" title="ورقي">ورقي</button>
-          <button class="swatch-btn" type="button" data-theme="mint" title="هادئ">هادئ</button>
-          <button class="swatch-btn" type="button" data-theme="night" title="ليلي">ليلي</button>
+          <button class="swatch-btn" type="button" data-theme="white">أبيض</button>
+          <button class="swatch-btn active" type="button" data-theme="cream">كريمي</button>
+          <button class="swatch-btn" type="button" data-theme="beige-dark">بيج أغمق</button>
+          <button class="swatch-btn" type="button" data-theme="sepia">أغمق</button>
+          <button class="swatch-btn" type="button" data-theme="night">ليلي</button>
         </div>
       </div>
 

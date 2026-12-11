@@ -1,10 +1,10 @@
 const TOTAL_PAGES = 604;
-const TOTAL_GLOBAL_AYAHS = 6236;
 const DB_KEY = 'mushaf_hifz_tasmee_v16';
 const SHEIKHS_WHATSAPP_NUMBER = '201208882667';
 
-// خريطة معرفات القراء وبدائل صوتية احتياطية لضمان استمرار التلاوة دون انقطاع
 const RECITER_ALIASES = {
+  'ar.minshawi': ['ar.minshawi'],
+  'ar.abdulbasitmurattal': ['ar.abdulbasitmurattal'],
   'ar.farisabbad': ['ar.farisabbad', 'ar.alafasy'],
   'ar.mahmoudalialbanna': ['ar.mahmoudalialbanna', 'ar.husary'],
   'ar.mustafaismail': ['ar.mustafaismail', 'ar.minshawi'],
@@ -88,12 +88,11 @@ const state = {
   pagesMap: {},
   allAyahsFlat: [],
   currentPage: 1,
-  fontSize: 1.5,
+  fontSize: 1.55,
   theme: 'cream',
   tajweedOn: true,
   salawatOn: true,
   blindMode: false,
-  focusMode: false,
   playMode: 'ayahs',
   repeatCount: 1,
   currentRepeat: 0,
@@ -116,7 +115,7 @@ function showToast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(t._timer);
-  t._timer = setTimeout(() => t.classList.remove('show'), 2300);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2400);
 }
 
 async function ensureScreenAwake() {
@@ -217,7 +216,7 @@ async function initData() {
     updateKhatmaUI();
     startSalawatTimer();
 
-    setTimeout(() => $('splash-screen').classList.add('hidden'), 450);
+    setTimeout(() => $('splash-screen').classList.add('hidden'), 400);
   } catch (err) {
     $('splash-msg').textContent = 'تأكد من الاتصال بالإنترنت عند التشغيل الأول ثم أعد المحاولة';
   }
@@ -416,7 +415,6 @@ function onAyahTap(el) {
     state.selStart = { s, a, g };
     state.selEnd = { s, a, g };
   } else {
-    // يمد التحديد ويوصله من البداية المثبتة حتى الآية التي ضغطت عليها الآن
     state.selEnd = { s, a, g };
   }
   updateSelectionUI();
@@ -697,7 +695,7 @@ $('repeat-btn').onclick = () => {
   $('repeat-btn').textContent = `🔁 ${state.repeatCount}`;
 };
 
-// --- محرك التسميع المستمر v16 ---
+// --- محرك التسميع المستمر مع التصحيح الفعلي للكلمات ---
 let persistentRec = null;
 let isTasmeeRunning = false;
 let isRecListening = false;
@@ -717,6 +715,18 @@ function normalizeAr(txt) {
     .replace(/[^\u0621-\u064A\s]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function wordsMatch(spokenW, expectedW) {
+  if (!spokenW || !expectedW) return false;
+  if (spokenW === expectedW) return true;
+  const cSpk = spokenW.replace(/^ال/, '');
+  const cExp = expectedW.replace(/^ال/, '');
+  if (cSpk === cExp) return true;
+  if (cSpk.length >= 2 && cExp.length >= 2) {
+    return cExp.includes(cSpk) || cSpk.includes(cExp);
+  }
+  return false;
 }
 
 function getAyahExpectedWords(item) {
@@ -744,17 +754,18 @@ function resetAutoHintTimer() {
   }, 5000);
 }
 
-function advanceToNextTasmeeAyah(markCurrentOk, totalCurrentWordsCount) {
+function advanceToNextTasmeeAyah(isAccurate, totalCurrentWordsCount) {
   clearTimeout(autoHintTimer);
   if (typeof totalCurrentWordsCount === 'number') {
     consumedWordsCount = totalCurrentWordsCount;
   }
   const prev = tasmeeQueue[tasmeeIdx];
-  if (prev && markCurrentOk) {
+  if (prev) {
     const ayahEl = document.querySelector(`.ayah-span[data-s="${prev.s}"][data-a="${prev.a}"]`);
     if (ayahEl) {
-      ayahEl.classList.remove('tasmee-err');
-      ayahEl.classList.add('revealed', 'tasmee-ok');
+      ayahEl.classList.add('revealed');
+      ayahEl.classList.remove('tasmee-ok', 'tasmee-err');
+      ayahEl.classList.add(isAccurate ? 'tasmee-ok' : 'tasmee-err');
       ayahEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }
@@ -785,11 +796,11 @@ function renderCurrentTasmeePrompt() {
         <button id="stop-live-tasmee" class="creamy-btn">⏹ إيقاف</button>
       </div>
     </div>
-    <div id="live-tasmee-words" class="live-tasmee-words" style="color:#555;">🎙️ المايك مفتوح حتى نهاية المحدد... ابدأ القراءة</div>
-    <div id="live-heard-preview" style="font-size:0.74rem;color:#163326;margin-top:3px;opacity:0.85;"></div>
+    <div id="live-tasmee-words" class="live-tasmee-words" style="color:var(--text-muted);">🎙️ المايك يلتقط ويصحح الكلمات مباشرة... ابدأ القراءة</div>
+    <div id="live-heard-preview" style="font-size:0.76rem;color:var(--text-main);margin-top:3px;opacity:0.88;"></div>
   `;
   $('stop-live-tasmee').onclick = stopLiveTasmee;
-  $('skip-tasmee-ayah').onclick = () => advanceToNextTasmeeAyah(true, lastRawWordCount);
+  $('skip-tasmee-ayah').onclick = () => advanceToNextTasmeeAyah(false, lastRawWordCount);
   resetAutoHintTimer();
 }
 
@@ -841,15 +852,23 @@ function startLiveMushafTasmee() {
       lastRawWordCount = allSessionWords.length;
 
       const currentAyahSpokenWords = allSessionWords.slice(consumedWordsCount);
-      const previewEl = $('live-heard-preview');
-      if (previewEl) {
-        previewEl.textContent = currentAyahSpokenWords.length
-          ? `ما يلتقطه المايك: ${currentAyahSpokenWords.slice(-8).join(' ')}`
-          : '🎙️ في انتظار صوتك...';
-      }
-
       const cur = tasmeeQueue[tasmeeIdx];
       const expectedWords = getAyahExpectedWords(cur);
+
+      // تصحيح الكلمات المنطوقة كلمة بكلمة مقارنة بالآية المطلوبة
+      const previewEl = $('live-heard-preview');
+      if (previewEl) {
+        if (!currentAyahSpokenWords.length) {
+          previewEl.textContent = '🎙️ في انتظار صوتك...';
+        } else {
+          const checkedSpoken = currentAyahSpokenWords.slice(-10).map((spkW) => {
+            const ok = expectedWords.some((expW) => wordsMatch(spkW, expW));
+            return `<span class="${ok ? 'word-ok' : 'word-warn'}">${spkW}</span>`;
+          });
+          previewEl.innerHTML = `ما يلتقطه المايك: ${checkedSpoken.join(' ')}`;
+        }
+      }
+
       if (!expectedWords.length) {
         advanceToNextTasmeeAyah(true, allSessionWords.length);
         return;
@@ -857,18 +876,16 @@ function startLiveMushafTasmee() {
 
       let matchedCount = 0;
       let feedbackHtml = '';
-      expectedWords.forEach((expW) => {
-        const cleanExp = expW.replace(/^ال/, '');
-        const found = currentAyahSpokenWords.some((spkW) => {
-          const cleanSpk = spkW.replace(/^ال/, '');
-          return spkW === expW || cleanSpk === cleanExp ||
-            (cleanSpk.length >= 2 && cleanExp.length >= 2 && (cleanExp.includes(cleanSpk) || cleanSpk.includes(cleanExp)));
-        });
-        if (found) {
+      expectedWords.forEach((expW, idxW) => {
+        const spokenAtIdx = currentAyahSpokenWords[idxW];
+        const foundAnywhere = currentAyahSpokenWords.some((spkW) => wordsMatch(spkW, expW));
+        if (foundAnywhere) {
           matchedCount++;
           feedbackHtml += `<span class="word-ok">${expW}</span> `;
+        } else if (spokenAtIdx && idxW < currentAyahSpokenWords.length) {
+          feedbackHtml += `<span class="word-warn" title="راجع هذه الكلمة">${expW}</span> `;
         } else {
-          feedbackHtml += `<span class="word-warn">${expW}</span> `;
+          feedbackHtml += `<span>${expW}</span> `;
         }
       });
 
@@ -876,12 +893,15 @@ function startLiveMushafTasmee() {
       if (wordsBox) wordsBox.innerHTML = feedbackHtml;
 
       const accuracy = matchedCount / expectedWords.length;
-      const lastExp = expectedWords[expectedWords.length - 1].replace(/^ال/, '');
-      const lastSpk = (currentAyahSpokenWords[currentAyahSpokenWords.length - 1] || '').replace(/^ال/, '');
-      const reachedEnd = lastExp && lastSpk && (lastSpk === lastExp || (lastSpk.length >= 2 && lastExp.includes(lastSpk)));
+      const lastExp = expectedWords[expectedWords.length - 1];
+      const lastSpk = currentAyahSpokenWords[currentAyahSpokenWords.length - 1] || '';
+      const reachedEnd = wordsMatch(lastSpk, lastExp);
 
-      if (accuracy >= 0.55 || (accuracy >= 0.35 && reachedEnd) || currentAyahSpokenWords.length >= expectedWords.length + 3) {
+      if (accuracy >= 0.75 || (accuracy >= 0.5 && reachedEnd)) {
         advanceToNextTasmeeAyah(true, allSessionWords.length);
+      } else if (currentAyahSpokenWords.length >= expectedWords.length + 4) {
+        showToast(`⚠️ توجد كلمات تحتاج مراجعة في آية (${cur.a})`);
+        advanceToNextTasmeeAyah(false, allSessionWords.length);
       }
     };
 
@@ -894,7 +914,7 @@ function startLiveMushafTasmee() {
           if (isTasmeeRunning && !isRecListening) {
             try { persistentRec.start(); } catch (err) {}
           }
-        }, 120);
+        }, 150);
       }
     };
 
@@ -915,7 +935,7 @@ function startLiveMushafTasmee() {
     if (isTasmeeRunning && !isRecListening && tasmeeIdx < tasmeeQueue.length) {
       try { persistentRec.start(); } catch (e) {}
     }
-  }, 1200);
+  }, 1500);
 }
 
 function stopLiveTasmee() {

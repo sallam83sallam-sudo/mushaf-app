@@ -1,17 +1,32 @@
 const TOTAL_PAGES = 604;
-const DB_KEY = 'mushaf_hifz_tasmee_v16';
+const DB_KEY = 'mushaf_hifz_tasmee_v17';
 const SHEIKHS_WHATSAPP_NUMBER = '201208882667';
 
+// كل قارئ مستقل بمعرفه المباشر دون تحويل فارس عباد إلى صوت قارئ آخر
 const RECITER_ALIASES = {
+  'ar.farisabbad': ['ar.farisabbad'],
   'ar.minshawi': ['ar.minshawi'],
   'ar.abdulbasitmurattal': ['ar.abdulbasitmurattal'],
-  'ar.farisabbad': ['ar.farisabbad', 'ar.alafasy'],
+  'ar.alafasy': ['ar.alafasy'],
+  'ar.husary': ['ar.husary'],
+  'ar.mahermuaiqly': ['ar.mahermuaiqly'],
+  'ar.yasseraldossari': ['ar.yasseraldossari'],
+  'ar.muhammadayyoub': ['ar.muhammadayyoub'],
+  'ar.hudhaify': ['ar.hudhaify'],
+  'ar.abdurrahmansudais': ['ar.abdurrahmansudais'],
   'ar.mahmoudalialbanna': ['ar.mahmoudalialbanna', 'ar.husary'],
   'ar.mustafaismail': ['ar.mustafaismail', 'ar.minshawi'],
   'ar.naseralqatami': ['ar.naseralqatami', 'ar.yasseraldossari'],
   'ar.khalidaljalil': ['ar.khalidaljalil', 'ar.mahermuaiqly'],
   'ar.ibrahimalakhdar': ['ar.ibrahimalakhdar', 'ar.hudhaify'],
   'ar.muhammadalbarrak': ['ar.muhammadalbarrak', 'ar.muhammadayyoub'],
+  'ar.muhammadjibreel': ['ar.muhammadjibreel'],
+  'ar.saoodshuraym': ['ar.saoodshuraym'],
+  'ar.saadalghamdi': ['ar.saadalghamdi'],
+  'ar.shaatree': ['ar.shaatree'],
+  'ar.hanirifai': ['ar.hanirifai'],
+  'ar.ahmedajamy': ['ar.ahmedajamy'],
+  'ar.abdullahbasfar': ['ar.abdullahbasfar'],
   'ar.haniarrifai': ['ar.hanirifai'],
   'ar.akhdar': ['ar.ibrahimalakhdar', 'ar.hudhaify']
 };
@@ -90,6 +105,7 @@ const state = {
   currentPage: 1,
   fontSize: 1.55,
   theme: 'cream',
+  lastLightTheme: 'cream',
   tajweedOn: true,
   salawatOn: true,
   blindMode: false,
@@ -131,13 +147,18 @@ function updateMediaSession(item) {
   if (!('mediaSession' in navigator)) return;
   const sObj = state.surahsList.find((x) => x.number === item.s);
   const reciterName = $('reciter-select')?.selectedOptions?.[0]?.textContent || 'تلاوة القرآن';
+  navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
   navigator.mediaSession.metadata = new MediaMetadata({
     title: `${sObj ? sObj.name : 'القرآن الكريم'} — آية ${item.a}`,
     artist: reciterName,
     album: 'مصحف الحفظ والتسميع'
   });
   navigator.mediaSession.setActionHandler('play', () => {
-    audio.play().catch(() => {});
+    audio.play().then(() => {
+      state.isPlaying = true;
+      $('play-pause-btn').textContent = '⏸';
+      navigator.mediaSession.playbackState = 'playing';
+    }).catch(() => {});
   });
   navigator.mediaSession.setActionHandler('pause', () => {
     stopPlayback();
@@ -184,10 +205,11 @@ function stripTajweedTags(rawText) {
 
 async function initData() {
   try {
-    const savedPrefs = JSON.parse(localStorage.getItem('mushaf_prefs_v16') || localStorage.getItem('mushaf_prefs_v15') || '{}');
+    const savedPrefs = JSON.parse(localStorage.getItem('mushaf_prefs_v17') || localStorage.getItem('mushaf_prefs_v16') || '{}');
     if (savedPrefs.currentPage) state.currentPage = savedPrefs.currentPage;
     if (savedPrefs.fontSize) state.fontSize = savedPrefs.fontSize;
     if (savedPrefs.theme) state.theme = savedPrefs.theme;
+    if (savedPrefs.lastLightTheme && savedPrefs.lastLightTheme !== 'night') state.lastLightTheme = savedPrefs.lastLightTheme;
     if (typeof savedPrefs.tajweedOn === 'boolean') state.tajweedOn = savedPrefs.tajweedOn;
     if (typeof savedPrefs.salawatOn === 'boolean') state.salawatOn = savedPrefs.salawatOn;
     if (savedPrefs.bookmarks) state.bookmarks = savedPrefs.bookmarks;
@@ -197,7 +219,7 @@ async function initData() {
     applyVisualPrefs();
     ensureScreenAwake();
 
-    let rawData = localStorage.getItem(DB_KEY) || localStorage.getItem('mushaf_hifz_tasmee_v15') || localStorage.getItem('mushaf_hifz_tasmee_v14');
+    let rawData = localStorage.getItem(DB_KEY) || localStorage.getItem('mushaf_hifz_tasmee_v16') || localStorage.getItem('mushaf_hifz_tasmee_v15');
     if (!rawData) {
       $('splash-msg').textContent = 'جاري تحميل مصحف التجويد الملون (مرة واحدة فقط)...';
       const res = await fetch('https://api.alquran.cloud/v1/quran/quran-tajweed');
@@ -223,10 +245,11 @@ async function initData() {
 }
 
 function savePrefs() {
-  localStorage.setItem('mushaf_prefs_v16', JSON.stringify({
+  localStorage.setItem('mushaf_prefs_v17', JSON.stringify({
     currentPage: state.currentPage,
     fontSize: state.fontSize,
     theme: state.theme,
+    lastLightTheme: state.lastLightTheme,
     tajweedOn: state.tajweedOn,
     salawatOn: state.salawatOn,
     bookmarks: state.bookmarks,
@@ -333,8 +356,8 @@ function speakArabicText(text) {
 }
 
 function playAyahWithFallback(globalAyahNum, selectedReciter, aliasIndex = 0) {
-  const candidates = RECITER_ALIASES[selectedReciter] || [selectedReciter, 'ar.alafasy'];
-  const activeId = candidates[aliasIndex] || 'ar.alafasy';
+  const candidates = RECITER_ALIASES[selectedReciter] || [selectedReciter];
+  const activeId = candidates[aliasIndex] || selectedReciter;
   audio.src = `https://cdn.islamic.network/quran/audio/128/${activeId}/${globalAyahNum}.mp3`;
   audio.onerror = () => {
     if (aliasIndex + 1 < candidates.length) {
@@ -393,7 +416,7 @@ $('close-tj-modal').onclick = () => {
   $('tajweed-detail-modal').classList.add('hidden');
 };
 
-// --- التحديد المتصل ("كل ما أضغط تحديد التحديد يوصل بعضه") ---
+// --- التحديد المتصل ---
 function isGlobalAyahSelected(globalNum) {
   if (!state.selStart || !state.selEnd) return false;
   const minG = Math.min(state.selStart.g, state.selEnd.g);
@@ -649,21 +672,40 @@ function playQueueItem(idx) {
   }
 
   const reciter = $('reciter-select').value;
+  state.isPlaying = true;
+  $('play-pause-btn').textContent = '⏸';
   updateMediaSession(item);
-  playAyahWithFallback(item.g, reciter, 0).then(() => {
-    state.isPlaying = true;
-    $('play-pause-btn').textContent = '⏸';
-  }).catch(() => showToast('تعذر تشغيل الصوت، تحقق من الاتصال'));
+  playAyahWithFallback(item.g, reciter, 0).catch(() => {
+    showToast('تعذر تشغيل الصوت، تحقق من الاتصال');
+  });
 }
 
 function stopPlayback() {
   audio.pause();
   state.isPlaying = false;
   $('play-pause-btn').textContent = '▶';
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
   document.querySelectorAll('.ayah-span.playing').forEach((x) => x.classList.remove('playing'));
 }
 
 audio.onended = () => playQueueItem(state.queueIdx + 1);
+
+// محاولة استئناف التشغيل تلقائياً إذا أوقفه المتصفح عند الخروج لتطبيق آخر
+audio.onpause = () => {
+  if (state.isPlaying && !audio.ended) {
+    setTimeout(() => {
+      if (state.isPlaying && audio.paused) {
+        audio.play().catch(() => {});
+      }
+    }, 250);
+  }
+};
+
+$('reciter-select').onchange = () => {
+  if (state.isPlaying && state.queue[state.queueIdx]) {
+    playQueueItem(state.queueIdx);
+  }
+};
 
 $('play-pause-btn').onclick = () => {
   if (state.isPlaying) { stopPlayback(); return; }
@@ -855,7 +897,6 @@ function startLiveMushafTasmee() {
       const cur = tasmeeQueue[tasmeeIdx];
       const expectedWords = getAyahExpectedWords(cur);
 
-      // تصحيح الكلمات المنطوقة كلمة بكلمة مقارنة بالآية المطلوبة
       const previewEl = $('live-heard-preview');
       if (previewEl) {
         if (!currentAyahSpokenWords.length) {
@@ -1074,7 +1115,16 @@ $('display-sheet-btn').onclick = () => $('display-sheet').classList.remove('hidd
 $('close-display-sheet').onclick = () => $('display-sheet').classList.add('hidden');
 
 $('toggle-tajweed-btn').onclick = () => { state.tajweedOn = !state.tajweedOn; applyVisualPrefs(); savePrefs(); };
-$('toggle-night-btn').onclick = () => { state.theme = state.theme === 'night' ? 'cream' : 'night'; applyVisualPrefs(); savePrefs(); };
+$('toggle-night-btn').onclick = () => {
+  if (state.theme === 'night') {
+    state.theme = state.lastLightTheme || 'cream';
+  } else {
+    state.lastLightTheme = state.theme;
+    state.theme = 'night';
+  }
+  applyVisualPrefs();
+  savePrefs();
+};
 $('toggle-salawat-btn').onclick = () => {
   state.salawatOn = !state.salawatOn;
   applyVisualPrefs();
@@ -1100,6 +1150,9 @@ $('toggle-wakelock-btn').onclick = async () => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     ensureScreenAwake();
+    if (state.isPlaying && audio.paused && !audio.ended) {
+      audio.play().catch(() => {});
+    }
   }
 });
 
@@ -1107,7 +1160,13 @@ $('font-inc-btn').onclick = () => { state.fontSize = Math.min(2.4, +(state.fontS
 $('font-dec-btn').onclick = () => { state.fontSize = Math.max(1.1, +(state.fontSize - 0.1).toFixed(2)); applyVisualPrefs(); savePrefs(); };
 
 document.querySelectorAll('.swatch-btn').forEach((btn) => {
-  btn.onclick = () => { state.theme = btn.dataset.theme; applyVisualPrefs(); savePrefs(); };
+  btn.onclick = () => {
+    const chosen = btn.dataset.theme;
+    state.theme = chosen;
+    if (chosen !== 'night') state.lastLightTheme = chosen;
+    applyVisualPrefs();
+    savePrefs();
+  };
 });
 
 $('quick-jump-btn').onclick = () => $('jump-modal').classList.remove('hidden');
@@ -1136,7 +1195,7 @@ $('mushaf-viewport').addEventListener('touchend', (e) => {
 }, { passive: true });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=16').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=17').catch(() => {});
 }
 
 initData();

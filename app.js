@@ -1,5 +1,5 @@
 const TOTAL_PAGES = 604;
-const DB_KEY = 'mushaf_hifz_tasmee_v18';
+const DB_KEY = 'mushaf_hifz_tasmee_v19';
 const SHEIKHS_WHATSAPP_NUMBER = '201208882667';
 
 // كل قارئ مستقل بمعرفه المباشر دون تحويل فارس عباد إلى صوت قارئ آخر
@@ -691,7 +691,7 @@ function playQueueItem(idx) {
   state.isPlaying = true;
   $('play-pause-btn').textContent = '⏸';
   updateMediaSession(item);
-  playAyahWithFallback(item.g, reciter, item.s,item.a).catch(() => {
+  playAyahWithFallback(item.g, reciter, ).catch(() => {
     showToast('تعذر تشغيل الصوت، تحقق من الاتصال');
   });
 }
@@ -1035,19 +1035,37 @@ function pickMaleArabicVoice() {
   return maleVoice || arVoices[0];
 }
 
+let speechUnlocked = false;
+function unlockMobileSpeech() {
+  if (speechUnlocked || !('speechSynthesis' in window)) return;
+  try {
+    const silentUtter = new SpeechSynthesisUtterance('');
+    silentUtter.volume = 0;
+    window.speechSynthesis.speak(silentUtter);
+    speechUnlocked = true;
+  } catch (e) {}
+}
+document.addEventListener('touchstart', unlockMobileSpeech, { once: true, passive: true });
+document.addEventListener('click', unlockMobileSpeech, { once: true, passive: true });
+
 function speakSalawatMaleOnly() {
   if (!('speechSynthesis' in window)) return;
   try {
+    window.speechSynthesis.resume();
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance('صلي على محمد');
-    utter.lang = 'ar-SA';
-    utter.rate = 0.9;
-    utter.pitch = 0.85;
 
-    const chosenVoice = pickMaleArabicVoice();
-    if (chosenVoice) utter.voice = chosenVoice;
+    setTimeout(() => {
+      const utter = new SpeechSynthesisUtterance('صلي على محمد');
+      utter.lang = 'ar-SA';
+      utter.rate = 0.9;
+      utter.pitch = 0.85;
+      utter.volume = 1;
 
-    window.speechSynthesis.speak(utter);
+      const chosenVoice = pickMaleArabicVoice();
+      if (chosenVoice) utter.voice = chosenVoice;
+
+      window.speechSynthesis.speak(utter);
+    }, 120);
   } catch (e) {}
 }
 
@@ -1280,7 +1298,7 @@ $('mushaf-viewport').addEventListener('touchend', (e) => {
 }, { passive: true });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=18').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=19').catch(() => {});
 }
 
 initData();

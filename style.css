@@ -1,11 +1,11 @@
 :root {
-  --bg-page: #f6efe0;
-  --bg-card: #fffdf7;
-  --text-main: #1b2620;
-  --text-muted: #5b6960;
-  --accent: #166544;
-  --accent-soft: rgba(22, 101, 68, 0.12);
-  --border-soft: rgba(27, 38, 32, 0.13);
+  --bg-page: #e5d2b0;
+  --bg-card: #f3e6cc;
+  --text-main: #251d13;
+  --text-muted: #685843;
+  --accent: #185c3f;
+  --accent-soft: rgba(24, 92, 63, 0.14);
+  --border-soft: rgba(37, 29, 19, 0.15);
   --mushaf-font-size: 1.55rem;
 }
 
@@ -53,7 +53,7 @@ body.theme-cream {
   --border-soft: rgba(27, 38, 32, 0.13);
 }
 
-/* 5. بيج أغمق */
+/* 5. بيج أغمق (الوضع الافتراضي) */
 body.theme-beige-dark {
   --bg-page: #e5d2b0;
   --bg-card: #f3e6cc;
@@ -64,7 +64,7 @@ body.theme-beige-dark {
   --border-soft: rgba(37, 29, 19, 0.15);
 }
 
-/* 6. أغمق / الوضع الليلي */
+/* 6. الوضع الليلي */
 body.theme-night {
   --bg-page: #0c120f;
   --bg-card: #151f1a;
@@ -193,7 +193,8 @@ body.focus-mode .bottom-bar:hover {
 .top-bar-left {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .page-meta {
@@ -229,11 +230,12 @@ body.focus-mode .bottom-bar:hover {
 }
 
 .icon-btn {
-  width: 34px;
+  min-width: 34px;
   height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .pill-btn {
@@ -642,6 +644,18 @@ body.theme-night.tajweed-on .tj-qalqalah { color: #c084fc; }
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.swatch-btn {
+  font-family: inherit;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-page);
+  color: var(--text-main);
+  border-radius: 10px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .swatch-btn.active {

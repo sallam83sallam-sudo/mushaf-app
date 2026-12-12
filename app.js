@@ -1,5 +1,5 @@
 const TOTAL_PAGES = 604;
-const DB_KEY = 'mushaf_hifz_tasmee_v17';
+const DB_KEY = 'mushaf_hifz_tasmee_v18';
 const SHEIKHS_WHATSAPP_NUMBER = '201208882667';
 
 // كل قارئ مستقل بمعرفه المباشر دون تحويل فارس عباد إلى صوت قارئ آخر
@@ -104,8 +104,8 @@ const state = {
   allAyahsFlat: [],
   currentPage: 1,
   fontSize: 1.55,
-  theme: 'cream',
-  lastLightTheme: 'cream',
+  theme: 'beige-dark',
+  lastLightTheme: 'beige-dark',
   tajweedOn: true,
   salawatOn: true,
   blindMode: false,
@@ -128,6 +128,7 @@ const audio = $('quran-audio');
 
 function showToast(msg) {
   const t = $('toast');
+  if (!t) return;
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(t._timer);
@@ -205,7 +206,7 @@ function stripTajweedTags(rawText) {
 
 async function initData() {
   try {
-    const savedPrefs = JSON.parse(localStorage.getItem('mushaf_prefs_v17') || localStorage.getItem('mushaf_prefs_v16') || '{}');
+    const savedPrefs = JSON.parse(localStorage.getItem('mushaf_prefs_v18') || '{}');
     if (savedPrefs.currentPage) state.currentPage = savedPrefs.currentPage;
     if (savedPrefs.fontSize) state.fontSize = savedPrefs.fontSize;
     if (savedPrefs.theme) state.theme = savedPrefs.theme;
@@ -219,7 +220,11 @@ async function initData() {
     applyVisualPrefs();
     ensureScreenAwake();
 
-    let rawData = localStorage.getItem(DB_KEY) || localStorage.getItem('mushaf_hifz_tasmee_v16') || localStorage.getItem('mushaf_hifz_tasmee_v15');
+    let rawData = localStorage.getItem(DB_KEY)
+      || localStorage.getItem('mushaf_hifz_tasmee_v17')
+      || localStorage.getItem('mushaf_hifz_tasmee_v16')
+      || localStorage.getItem('mushaf_hifz_tasmee_v15');
+
     if (!rawData) {
       $('splash-msg').textContent = 'جاري تحميل مصحف التجويد الملون (مرة واحدة فقط)...';
       const res = await fetch('https://api.alquran.cloud/v1/quran/quran-tajweed');
@@ -245,7 +250,7 @@ async function initData() {
 }
 
 function savePrefs() {
-  localStorage.setItem('mushaf_prefs_v17', JSON.stringify({
+  localStorage.setItem('mushaf_prefs_v18', JSON.stringify({
     currentPage: state.currentPage,
     fontSize: state.fontSize,
     theme: state.theme,
@@ -355,14 +360,25 @@ function speakArabicText(text) {
   window.speechSynthesis.speak(utter);
 }
 
-function playAyahWithFallback(globalAyahNum, selectedReciter, aliasIndex = 0) {
-  const candidates = RECITER_ALIASES[selectedReciter] || [selectedReciter];
-  const activeId = candidates[aliasIndex] || selectedReciter;
-  audio.src = `https://cdn.islamic.network/quran/audio/128/${activeId}/${globalAyahNum}.mp3`;
+function pad3(num) {
+  return String(num).padStart(3, '0');
+}
+
+function playAyahWithFallback(globalAyahNum, selectedReciter, surahNum, ayahNum) {
+  let s = surahNum;
+  let a = ayahNum;
+  if (!s || !a) {
+    const found = state.allAyahsFlat.find((x) => x.globalNumber === globalAyahNum);
+    if (found) {
+      s = found.surahNumber;
+      a = found.ayahNumber;
+    }
+  }
+
+  const fileName = `${pad3(s || 1)}${pad3(a || 1)}.mp3`;
+  audio.src = `https://everyayah.com/data/${selectedReciter}/${fileName}`;
   audio.onerror = () => {
-    if (aliasIndex + 1 < candidates.length) {
-      playAyahWithFallback(globalAyahNum, selectedReciter, aliasIndex + 1);
-    } else if (state.isPlaying) {
+    if (state.isPlaying) {
       playQueueItem(state.queueIdx + 1);
     }
   };
@@ -372,7 +388,7 @@ function playAyahWithFallback(globalAyahNum, selectedReciter, aliasIndex = 0) {
 function playSingleAyahExample(globalAyahNum) {
   if (state.isPlaying) stopPlayback();
   const reciter = $('reciter-select').value;
-  playAyahWithFallback(globalAyahNum, reciter, 0)
+  playAyahWithFallback(globalAyahNum, reciter)
     .then(() => showToast('🔊 جاري تشغيل المثال القرآني بصوت القارئ...'))
     .catch(() => showToast('تعذر تشغيل الصوت، تحقق من الإنترنت'));
 }
@@ -675,7 +691,7 @@ function playQueueItem(idx) {
   state.isPlaying = true;
   $('play-pause-btn').textContent = '⏸';
   updateMediaSession(item);
-  playAyahWithFallback(item.g, reciter, 0).catch(() => {
+  playAyahWithFallback(item.g, reciter, item.s,item.a).catch(() => {
     showToast('تعذر تشغيل الصوت، تحقق من الاتصال');
   });
 }
@@ -690,7 +706,6 @@ function stopPlayback() {
 
 audio.onended = () => playQueueItem(state.queueIdx + 1);
 
-// محاولة استئناف التشغيل تلقائياً إذا أوقفه المتصفح عند الخروج لتطبيق آخر
 audio.onpause = () => {
   if (state.isPlaying && !audio.ended) {
     setTimeout(() => {
@@ -1005,23 +1020,93 @@ $('blind-mode-btn').onclick = () => {
   showToast(state.blindMode ? 'تم إخفاء الآيات للتسميع الغيبي وظهرت كبسولة الشيوخ المجازين' : 'تم إظهار جميع الآيات');
 };
 
+// --- تذكير الصلاة على النبي ﷺ ("صلي على محمد" بصوت ذكر كل 10 دقائق) ---
 let salawatInterval = null;
-function triggerSalawatReminder() {
-  if (!state.salawatOn) return;
-  $('salawat-banner').classList.remove('hidden');
-  setTimeout(() => $('salawat-banner').classList.add('hidden'), 9000);
 
-  if (!state.isPlaying && !isTasmeeRunning && 'speechSynthesis' in window) {
-    speakArabicText('صلِّ على محمد، صلِّ على محمد');
+function pickMaleArabicVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const arVoices = voices.filter((v) => /ar/i.test(v.lang));
+  if (!arVoices.length) return null;
+
+  const maleVoice = arVoices.find((v) =>
+    /(male|man|tariq|naayf|hamed|salman|omar|ahmed|majed|maged|ذكر|رجل)/i.test(v.name)
+  );
+  return maleVoice || arVoices[0];
+}
+
+function speakSalawatMaleOnly() {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance('صلي على محمد');
+    utter.lang = 'ar-SA';
+    utter.rate = 0.9;
+    utter.pitch = 0.85;
+
+    const chosenVoice = pickMaleArabicVoice();
+    if (chosenVoice) utter.voice = chosenVoice;
+
+    window.speechSynthesis.speak(utter);
+  } catch (e) {}
+}
+
+if ('speechSynthesis' in window && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+  window.speechSynthesis.onvoiceschanged = () => {
+    pickMaleArabicVoice();
+  };
+}
+
+function triggerSalawatReminder(forceSpeak = false) {
+  if (!state.salawatOn && !forceSpeak) return;
+  const banner = $('salawat-banner');
+  if (banner) {
+    banner.classList.remove('hidden');
+    clearTimeout(banner._hideTimer);
+    banner._hideTimer = setTimeout(() => banner.classList.add('hidden'), 9000);
+  }
+
+  if (forceSpeak || (!state.isPlaying && !isTasmeeRunning)) {
+    speakSalawatMaleOnly();
   }
 }
 
 function startSalawatTimer() {
   if (salawatInterval) clearInterval(salawatInterval);
-  salawatInterval = setInterval(triggerSalawatReminder, 10 * 60 * 1000);
+  salawatInterval = setInterval(() => triggerSalawatReminder(false), 10 * 60 * 1000);
 }
-$('close-salawat-btn').onclick = () => $('salawat-banner').classList.add('hidden');
 
+$('close-salawat-btn').onclick = () => $('salawat-banner').classList.add('hidden');
+if ($('test-salawat-btn')) {
+  $('test-salawat-btn').onclick = () => triggerSalawatReminder(true);
+}
+
+// --- فتح المصحف في نافذة مستقلة + حماية من الإغلاق أثناء التلاوة ---
+function openFloatingPlayerWindow() {
+  const w = window.open(
+    window.location.href,
+    'MushafMiniPlayer',
+    'width=420,height=680,resizable=yes,scrollbars=yes'
+  );
+  if (w) {
+    showToast('تم فتح المصحف في نافذة مستقلة ليبقى الصوت شغالاً أثناء التصفح');
+  } else {
+    showToast('اسمح بفتح النوافذ المنبثقة (Pop-ups) لتشغيل النافذة المستقلة');
+  }
+}
+
+if ($('floating-window-btn')) {
+  $('floating-window-btn').onclick = openFloatingPlayerWindow;
+}
+
+window.addEventListener('beforeunload', (e) => {
+  if (state.isPlaying) {
+    e.preventDefault();
+    e.returnValue = 'التلاوة قيد التشغيل حالياً، هل تريد إغلاق المصحف؟';
+  }
+});
+
+// --- الفهرس والختمة والمرجعيات والملاحظات ---
 function populateIndexes() {
   $('surahs-list').innerHTML = state.surahsList.map((s) => `
     <div class="list-item" onclick="goToPage(${s.ayahs[0].page})">
@@ -1117,7 +1202,7 @@ $('close-display-sheet').onclick = () => $('display-sheet').classList.add('hidde
 $('toggle-tajweed-btn').onclick = () => { state.tajweedOn = !state.tajweedOn; applyVisualPrefs(); savePrefs(); };
 $('toggle-night-btn').onclick = () => {
   if (state.theme === 'night') {
-    state.theme = state.lastLightTheme || 'cream';
+    state.theme = state.lastLightTheme || 'beige-dark';
   } else {
     state.lastLightTheme = state.theme;
     state.theme = 'night';
@@ -1129,7 +1214,7 @@ $('toggle-salawat-btn').onclick = () => {
   state.salawatOn = !state.salawatOn;
   applyVisualPrefs();
   savePrefs();
-  if (state.salawatOn) triggerSalawatReminder();
+  if (state.salawatOn) triggerSalawatReminder(true);
 };
 
 $('toggle-wakelock-btn').onclick = async () => {
@@ -1195,7 +1280,7 @@ $('mushaf-viewport').addEventListener('touchend', (e) => {
 }, { passive: true });
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=17').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=18').catch(() => {});
 }
 
 initData();

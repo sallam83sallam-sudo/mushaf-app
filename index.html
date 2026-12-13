@@ -20,6 +20,9 @@
       <img src="icon-192.png" alt="مصحف الحفظ" class="splash-logo">
       <h1 class="splash-title">مصحف الحفظ والتسميع</h1>
       <p id="splash-msg" class="splash-sub">جاري تجهيز المصحف...</p>
+      <div style="font-size:1.3rem; color:#f3e5ab; margin-top:14px; font-weight:700; line-height:1.8; text-align:center;">
+  ﴿ ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًى لِّلْمُتَّقِينَ ﴾
+</div>
     </div>
   </div>
 
@@ -70,17 +73,33 @@
     }
   </style>
 
-  <script>
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        const splash = document.getElementById('splash-screen');
-        if (splash) {
-          splash.classList.add('hide');
-          setTimeout(() => splash.remove(), 650);
-        }
-      }, 2000);
+ <script>
+  (function() {
+    const splash = document.getElementById('custom-splash') || document.getElementById('splash-screen');
+    if (!splash) return;
+
+    // صوت آية (ذلك الكتاب لا ريب فيه هدى للمتقين) بصوت الشيخ فارس عباد
+    const introAudio = new Audio('https://everyayah.com/data/Fares_Abbad_64kbps/002002.mp3');
+    let closed = false;
+
+    function closeSplash() {
+      if (closed) return;
+      closed = true;
+      splash.style.opacity = '0';
+      setTimeout(() => splash.remove(), 400);
+    }
+
+    introAudio.onended = closeSplash;
+
+    introAudio.play().catch(() => {
+      splash.addEventListener('click', () => introAudio.play().catch(() => {}), { once: true });
     });
-  </script>
+
+    setTimeout(() => {
+      if (introAudio.paused || introAudio.ended) closeSplash();
+    }, 6000);
+  })();
+</script>
 
   <!-- بانر الصلاة على النبي ﷺ -->
   <div id="salawat-banner" class="salawat-banner hidden">
@@ -374,6 +393,6 @@
   <!-- إشعار منبثق -->
   <div id="toast" class="toast"></div>
 
-  <script src="app.js?v=23"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>

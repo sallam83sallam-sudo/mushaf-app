@@ -1486,7 +1486,7 @@ if ('serviceWorker' in navigator) {
       syncReturnCapsule();
     } else if (state.isPlaying) {
       history.pushState({ mushafGuard: true }, '');
-      showToast('🔊 الشيخ مستمر في القراءة — استخدم زر ⏸ لإيقاف التلاوة');
+showToast('🔊 التلاوة مستمرة — اضغط زر الشاشة الرئيسية (Home) للخروج مع استمرار الصوت، أو ⏸ للإيقاف');
       syncReturnCapsule();
     }
   });

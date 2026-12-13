@@ -1,5 +1,5 @@
 const TOTAL_PAGES = 604;
-const DB_KEY = 'mushaf_hifz_tasmee_v20';
+const DB_KEY = 'mushaf_hifz_tasmee_v23';
 const SHEIKHS_WHATSAPP_NUMBER = '201208882667';
 
 // كل قارئ مستقل بمعرفه المباشر دون تحويل فارس عباد إلى صوت قارئ آخر
@@ -1490,5 +1490,140 @@ if ('serviceWorker' in navigator) {
       syncReturnCapsule();
     }
   });
+})();
+// --- تفعيل كبسولة إشعارات الأندرويد وشاشة القفل بالصورة وأزرار التحكم ---
+function updateMediaSession(item) {
+  if (!('mediaSession' in navigator) || !item) return;
+  const sObj = state.surahsList.find((x) => x.number === item.s);
+  const reciterName = $('reciter-select')?.selectedOptions?.[0]?.textContent || 'تلاوة القرآن الكريم';
+  const icon192 = new URL('icon-192.png', window.location.href).href;
+  const icon512 = new URL('icon-512.png', window.location.href).href;
+
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: `${sObj ? sObj.name : 'المصحف'} — آية ${item.a}`,
+    artist: reciterName,
+    album: 'مصحف الحفظ والتسميع',
+    artwork: [
+      { src: icon192, sizes: '192x192', type: 'image/png' },
+      { src: icon512, sizes: '512x512', type: 'image/png' }
+    ]
+  });
+
+  navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
+
+  navigator.mediaSession.setActionHandler('play', () => {
+    audio.play().then(() => {
+      state.isPlaying = true;
+      $('play-pause-btn').textContent = '⏸';
+      navigator.mediaSession.playbackState = 'playing';
+    }).catch(() => {});
+  });
+  navigator.mediaSession.setActionHandler('pause', () => {
+    stopPlayback();
+  });
+  navigator.mediaSession.setActionHandler('nexttrack', () => {
+    playQueueItem(state.queueIdx + 1);
+  });
+  navigator.mediaSession.setActionHandler('previoustrack', () => {
+    playQueueItem(Math.max(0, state.queueIdx - 1));
+  });
+}
+
+audio.addEventListener('play', () => {
+  const item = state.queue[state.queueIdx];
+  if (item) updateMediaSession(item);
+});
+// --- تبويب الرقية الشرعية (تلقائي بصوت قارئ التطبيق) ---
+(function setupRuqyahTab() {
+  const RUQYAH_SECTIONS = [
+    { title: 'سورة الفاتحة', desc: 'السبع المثاني وأم الكتاب', s: 1, from: 1, to: 7 },
+    { title: 'أوائل سورة البقرة', desc: 'الآيات (1 - 5)', s: 2, from: 1, to: 5 },
+    { title: 'آية الكرسي وما بعدها', desc: 'سورة البقرة (255 - 257)', s: 2, from: 255, to: 257 },
+    { title: 'خواتيم سورة البقرة', desc: 'الآيات (285 - 286)', s: 2, from: 285, to: 286 },
+    { title: 'سورة الإخلاص', desc: 'قُلْ هُوَ اللَّهُ أَحَدٌ', s: 112, from: 1, to: 4 },
+    { title: 'سورة الفلق', desc: 'قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ', s: 113, from: 1, to: 5 },
+    { title: 'سورة الناس', desc: 'قُلْ أَعُوذُ بِرَبِّ النَّاسِ', s: 114, from: 1, to: 6 }
+  ];
+
+  const tjList = $('tajweed-rules-list');
+  const tjPane = tjList ? tjList.closest('.tab-pane') : null;
+  const tabsBar = document.querySelector('.h-tab')?.parentElement;
+  if (!tjPane || !tabsBar || $('ruqyah-tab')) return;
+
+  // 1) إنشاء زر التبويب جنب أحكام التجويد
+  const ruqyahTabBtn = document.createElement('button');
+  ruqyahTabBtn.className = 'h-tab';
+  ruqyahTabBtn.dataset.tab = 'ruqyah-tab';
+  ruqyahTabBtn.textContent = '🛡️ الرقية الشرعية';
+  tabsBar.appendChild(ruqyahTabBtn);
+
+  // 2) إنشاء صفحة محتوى الرقية
+  const ruqyahPane = document.createElement('div');
+  ruqyahPane.id = 'ruqyah-tab';
+  ruqyahPane.className = 'tab-pane hidden';
+  ruqyahPane.innerHTML = `
+    <div class="juz-card" style="text-align:center; margin-bottom:10px;">
+      <div class="juz-title">🛡️ الرقية الشرعية من القرآن الكريم</div>
+      <p style="font-size:0.83rem; margin:6px 0 10px;">تعمل متواصلة بصوت القارئ المختار في التطبيق وتستمر في الخلفية.</p>
+      <button id="play-full-ruqyah-btn" class="creamy-btn primary" style="width:100%; padding:10px; font-size:0.95rem;">
+        ▶ تشغيل الرقية الشرعية كاملة
+      </button>
+    </div>
+    <div id="ruqyah-sections-list">
+      ${RUQYAH_SECTIONS.map((sec, i) => `
+        <div class="list-item" onclick="window._playRuqyahSection(${i})">
+          <div>
+            <strong>${sec.title}</strong>
+            <br><small style="opacity:0.8;">${sec.desc}</small>
+          </div>
+          <span>▶ تشغيل</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  tjPane.parentElement.appendChild(ruqyahPane);
+
+  // تفعيل التبديل عند الضغط على التبويب الجديد
+  ruqyahTabBtn.onclick = () => {
+    document.querySelectorAll('.h-tab').forEach((t) => t.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach((p) => p.classList.add('hidden'));
+    ruqyahTabBtn.classList.add('active');
+    ruqyahPane.classList.remove('hidden');
+  };
+
+  function buildRuqyahQueue(sections) {
+    const q = [];
+    sections.forEach((sec) => {
+      const ayahs = state.allAyahsFlat.filter(
+        (x) => x.surahNumber === sec.s && x.ayahNumber >= sec.from && x.ayahNumber <= sec.to
+      );
+      ayahs.forEach((x) => {
+        q.push({ g: x.globalNumber, s: x.surahNumber, a: x.ayahNumber, page: x.page });
+      });
+    });
+    return q;
+  }
+
+  $('play-full-ruqyah-btn').onclick = () => {
+    const q = buildRuqyahQueue(RUQYAH_SECTIONS);
+    if (!q.length) return;
+    state.currentRepeat = 0;
+    state.queue = q;
+    $('index-modal').classList.add('hidden');
+    playQueueItem(0);
+    showToast('🛡️ جاري تشغيل الرقية الشرعية كاملة...');
+  };
+
+  window._playRuqyahSection = (idx) => {
+    const sec = RUQYAH_SECTIONS[idx];
+    if (!sec) return;
+    const q = buildRuqyahQueue([sec]);
+    if (!q.length) return;
+    state.currentRepeat = 0;
+    state.queue = q;
+    $('index-modal').classList.add('hidden');
+    playQueueItem(0);
+    showToast(`🛡️ جاري تشغيل: ${sec.title}`);
+  };
 })();
 initData();

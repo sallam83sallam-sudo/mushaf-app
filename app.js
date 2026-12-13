@@ -1,5 +1,5 @@
 const TOTAL_PAGES = 604;
-const DB_KEY = 'mushaf_hifz_tasmee_v19';
+const DB_KEY = 'mushaf_hifz_tasmee_v20';
 const SHEIKHS_WHATSAPP_NUMBER = '201208882667';
 
 // كل قارئ مستقل بمعرفه المباشر دون تحويل فارس عباد إلى صوت قارئ آخر
@@ -1300,5 +1300,62 @@ $('mushaf-viewport').addEventListener('touchend', (e) => {
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js?v=19').catch(() => {});
 }
+// خيار التبديل بين خط أميري وخط عثمان طه + تحويل أرقام الآيات للعربية الشرقية تلقائياً
+(function setupUthmanTahaFont() {
+  const toArabicDigits = (str) => str.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const toEnglishDigits = (str) => str.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 
+  function updateAyahNumbers(isUthman) {
+    const container = $('ayahs-container');
+    if (!container) return;
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (isUthman && /[0-9]/.test(node.nodeValue)) {
+        node.nodeValue = toArabicDigits(node.nodeValue);
+      } else if (!isUthman && /[٠-٩]/.test(node.nodeValue)) {
+        node.nodeValue = toEnglishDigits(node.nodeValue);
+      }
+    }
+  }
+
+  function applyFontMode(mode) {
+    const isUthman = mode === 'uthman';
+    document.body.classList.toggle('font-uthman-taha', isUthman);
+    localStorage.setItem('mushaf_font_mode', mode);
+    updateAyahNumbers(isUthman);
+  }
+
+  // مراقبة تغيير الصفحات لتحويل أرقام الآيات تلقائياً في كل صفحة
+  const container = $('ayahs-container');
+  if (container) {
+    new MutationObserver(() => {
+      if (document.body.classList.contains('font-uthman-taha')) {
+        updateAyahNumbers(true);
+      }
+    }).observe(container, { childList: true });
+  }
+
+  // إضافة قائمة اختيار الخط تلقائياً داخل نافذة الإعدادات (⚙)
+  const testBtn = $('test-salawat-btn');
+  if (testBtn && !$('mushaf-font-select')) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'margin: 10px 0; text-align: right;';
+    wrap.innerHTML = `
+      <label for="mushaf-font-select" style="display:block; margin-bottom:5px; font-weight:700; font-size:0.9rem;">🖋️ خط المصحف:</label>
+      <select id="mushaf-font-select" class="creamy-select" style="width:100%;">
+        <option value="amiri">خط أميري الرقمي (الافتراضي)</option>
+        <option value="uthman">خط مصحف المدينة — عثمان طه (أرقام عربية)</option>
+      </select>
+    `;
+    testBtn.parentNode.insertBefore(wrap, testBtn);
+    const selectEl = $('mushaf-font-select');
+    const saved = localStorage.getItem('mushaf_font_mode') || 'amiri';
+    selectEl.value = saved;
+    selectEl.onchange = () => applyFontMode(selectEl.value);
+  }
+
+  // تفعيل الخط المحفوظ عند فتح التطبيق
+  applyFontMode(localStorage.getItem('mushaf_font_mode') || 'amiri');
+})();
 initData();

@@ -946,4 +946,17 @@ body.theme-night.tajweed-on .tj-qalqalah { color: #c084fc; }
   #floating-window-btn {
     display: none !important;
   }
+}/* خط مصحف المدينة (عثمان طه - مجمع الملك فهد) */
+@font-face {
+  font-family: 'UthmanTaha';
+  src: url('https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/fonts/uthmanic-hafs-ver13.woff2') format('woff2');
+  font-display: swap;
+}
+
+body.font-uthman-taha #ayahs-container,
+body.font-uthman-taha .ayah-span {
+  font-family: 'UthmanTaha', 'Amiri Quran', serif !important;
+  line-height: 2.05 !important;
+  word-spacing: 0.04em !important;
+  letter-spacing: 0 !important;
 }

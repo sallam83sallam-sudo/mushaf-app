@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mushaf-hifz-tasmee-v19';
+const CACHE_NAME = 'mushaf-hifz-tasmee-v20';
 const ASSETS = [
   './',
   './index.html',

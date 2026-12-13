@@ -14,14 +14,73 @@
 </head>
 <body class="theme-beige-dark tajweed-on">
 
-  <!-- شاشة البداية -->
+ <!-- شاشة البداية -->
   <div id="splash-screen">
-    <div class="splash-card">
-      <div class="splash-icon">📖</div>
-      <h1>مصحف الحفظ والتسميع</h1>
-      <p id="splash-msg">جاري تجهيز المصحف وأدوات الحفظ والتسميع...</p>
+    <div class="splash-content">
+      <img src="icon-192.png" alt="مصحف الحفظ" class="splash-logo">
+      <h1 class="splash-title">مصحف الحفظ والتسميع</h1>
+      <p id="splash-msg" class="splash-sub">جاري تجهيز المصحف...</p>
     </div>
   </div>
+
+  <style>
+    #splash-screen {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 99999 !important;
+      background: #163326 url('splsh.jpeg') no-repeat center center / cover !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      transition: opacity 0.6s ease, visibility 0.6s ease !important;
+    }
+    #splash-screen.hide {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    .splash-content {
+      text-align: center;
+      margin-bottom: 18vh;
+      animation: splashFadeIn 0.8s ease;
+    }
+    .splash-logo {
+      width: 96px;
+      height: 96px;
+      border-radius: 22px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
+      border: 2px solid #d4af37;
+    }
+    .splash-title {
+      margin-top: 14px;
+      color: #fff;
+      font-size: 24px;
+      font-weight: bold;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+    .splash-sub {
+      margin-top: 6px;
+      color: #f3e5ab;
+      font-size: 14px;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+    }
+    @keyframes splashFadeIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+
+  <script>
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const splash = document.getElementById('splash-screen');
+        if (splash) {
+          splash.classList.add('hide');
+          setTimeout(() => splash.remove(), 650);
+        }
+      }, 2000);
+    });
+  </script>
 
   <!-- بانر الصلاة على النبي ﷺ -->
   <div id="salawat-banner" class="salawat-banner hidden">

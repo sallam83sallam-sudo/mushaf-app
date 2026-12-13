@@ -1358,4 +1358,137 @@ if ('serviceWorker' in navigator) {
   // تفعيل الخط المحفوظ عند فتح التطبيق
   applyFontMode(localStorage.getItem('mushaf_font_mode') || 'amiri');
 })();
+// --- كبسولة الرجوع مع استمرار الشيخ في القراءة وحماية زر الرجوع ---
+(function setupFloatingReturnCapsule() {
+  const style = document.createElement('style');
+  style.textContent = `
+    #playing-return-capsule {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #163326, #1f4b38);
+      color: #fff;
+      border: 1.5px solid #d4af37;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      font-size: 0.85rem;
+      font-weight: 700;
+      max-width: 92vw;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #playing-return-capsule.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    #playing-return-capsule .cap-info {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 44vw;
+      color: #f3e5ab;
+    }
+    #playing-return-capsule button {
+      border: none;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    #cap-return-btn {
+      background: #d4af37;
+      color: #163326;
+    }
+    #cap-toggle-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const capsule = document.createElement('div');
+  capsule.id = 'playing-return-capsule';
+  capsule.innerHTML = `
+    <span class="cap-info" id="cap-info-text">🔊 جاري التلاوة...</span>
+    <button id="cap-return-btn" type="button">↩ رجوع</button>
+    <button id="cap-toggle-btn" type="button">⏸</button>
+  `;
+  document.body.appendChild(capsule);
+
+  const capInfo = $('cap-info-text');
+  const capReturnBtn = $('cap-return-btn');
+  const capToggleBtn = $('cap-toggle-btn');
+
+  function isAnyModalOpen() {
+    return ['index-modal', 'jump-modal', 'display-sheet', 'tafsir-modal', 'dua-modal', 'tajweed-detail-modal']
+      .some((id) => $(id) && !$(id).classList.contains('hidden'));
+  }
+
+  function closeAllModals() {
+    ['index-modal', 'jump-modal', 'display-sheet', 'tafsir-modal', 'dua-modal', 'tajweed-detail-modal']
+      .forEach((id) => { if ($(id)) $(id).classList.add('hidden'); });
+  }
+
+  function syncReturnCapsule() {
+    const item = state.queue[state.queueIdx];
+    if (!state.isPlaying || !item) {
+      capsule.classList.remove('show');
+      return;
+    }
+    const sObj = state.surahsList.find((x) => x.number === item.s);
+    const awayFromPlaying = (item.page !== state.currentPage) || isAnyModalOpen();
+    capInfo.textContent = `🔊 ${sObj ? sObj.name : 'القرآن'} (${item.a})`;
+    capToggleBtn.textContent = audio.paused ? '▶' : '⏸';
+    capsule.classList.toggle('show', awayFromPlaying);
+  }
+
+  capReturnBtn.onclick = () => {
+    const item = state.queue[state.queueIdx];
+    closeAllModals();
+    if (item) {
+      if (item.page !== state.currentPage) renderPage(item.page);
+      setTimeout(() => {
+        const activeEl = document.querySelector(`.ayah-span[data-s="${item.s}"][data-a="${item.a}"]`);
+        if (activeEl) {
+          activeEl.classList.add('playing');
+          activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 100);
+    }
+    syncReturnCapsule();
+  };
+
+  capToggleBtn.onclick = () => {
+    if (state.isPlaying) {
+      stopPlayback();
+      syncReturnCapsule();
+    }
+  };
+
+  // تحديث الكبسولة باستمرار عند التنقل أو فتح القوائم
+  setInterval(syncReturnCapsule, 400);
+
+  // منع زر الرجوع في الأندرويد من إغلاق التطبيق أثناء التلاوة
+  history.pushState({ mushafGuard: true }, '');
+  window.addEventListener('popstate', () => {
+    if (isAnyModalOpen()) {
+      closeAllModals();
+      history.pushState({ mushafGuard: true }, '');
+      syncReturnCapsule();
+    } else if (state.isPlaying) {
+      history.pushState({ mushafGuard: true }, '');
+      showToast('🔊 الشيخ مستمر في القراءة — استخدم زر ⏸ لإيقاف التلاوة');
+      syncReturnCapsule();
+    }
+  });
+})();
 initData();

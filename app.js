@@ -1822,3 +1822,22 @@ initData();
     downloadAyahs(reciter, ayahs, true, null);
   };
 })();
+
+/* === منع أندرويد من إيقاف الصوت بين الآيات عند قفل الشاشة === */
+(function initBackgroundKeepAlive() {
+  const silentAudio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+  silentAudio.loop = true;
+  silentAudio.volume = 0.01;
+
+  audio.addEventListener('play', () => {
+    silentAudio.play().catch(() => {});
+  });
+
+  audio.addEventListener('pause', () => {
+    setTimeout(() => {
+      if (!state.isPlaying && audio.paused) {
+        silentAudio.pause();
+      }
+    }, 400);
+  });
+})();

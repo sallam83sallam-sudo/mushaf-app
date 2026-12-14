@@ -1841,179 +1841,27 @@ initData();
     }, 400);
   });
 })();
+/* === تفعيل برواز الفاتحة وأول البقرة تلقائياً === */
+(function initOpeningPagesFrame() {
+  const container = document.getElementById('ayahs-container');
+  if (!container) return;
 
-/* === إذاعة القرآن الكريم المباشرة (تعمل في الخلفية وشاشة القفل) === */
-(function initQuranRadioFeature() {
-  if (document.getElementById('quran-radio-wrap')) return;
-
-  const STATIONS = [
-    {
-      id: 'cairo',
-      name: 'إذاعة القرآن الكريم - القاهرة',
-      urls: [
-        'https://stream.radiojar.com/8s5u5tpdtwzuv',
-        'https://n0e.radiojar.com/8s5u5tpdtwzuv'
-      ]
-    },
-    {
-      id: 'makkah',
-      name: 'إذاعة القرآن الكريم - مكة',
-      urls: [
-        'https://stream.radiojar.com/0tpy1h0kxtzuv',
-        'https://qurango.net/radio/mix'
-      ]
-    },
-    {
-      id: 'khashia',
-      name: 'إذاعة التلاوات الخاشعة',
-      urls: [
-        'https://qurango.net/radio/salma',
-        'https://backup.qurango.net/radio/salma'
-      ]
-    }
-  ];
-
-  const radioAudio = new Audio();
-  radioAudio.preload = 'none';
-  let currentStationIdx = 0;
-  let currentUrlIdx = 0;
-  let isRadioPlaying = false;
-
-  // حاوية الزرار والسهم
-  const wrap = document.createElement('span');
-  wrap.id = 'quran-radio-wrap';
-  wrap.style.cssText = 'position:relative; display:inline-flex; align-items:center; margin-inline-start:4px;';
-
-  const playBtn = document.createElement('button');
-  playBtn.id = 'quran-radio-btn';
-  playBtn.type = 'button';
-  playBtn.title = 'تشغيل إذاعة القرآن الكريم مباشرة';
-  playBtn.textContent = '📻 الإذاعة';
-  playBtn.style.cssText = 'padding:6px 10px; border-radius:0 8px 8px 0; border:1px solid #c9a86a; background:#1b302e; color:#f3e5ab; cursor:pointer; font-size:0.78rem; font-weight:700; transition:all 0.2s;';
-
-  const menuBtn = document.createElement('button');
-  menuBtn.id = 'quran-radio-menu-btn';
-  menuBtn.type = 'button';
-  menuBtn.title = 'تغيير الإذاعة';
-  menuBtn.textContent = '▾';
-  menuBtn.style.cssText = 'padding:6px 7px; border-radius:8px 0 0 8px; border:1px solid #c9a86a; border-inline-start:none; background:#142624; color:#f3e5ab; cursor:pointer; font-size:0.78rem;';
-
-  const dropdown = document.createElement('div');
-  dropdown.id = 'quran-radio-dropdown';
-  dropdown.style.cssText = 'display:none; position:absolute; top:115%; left:0; min-width:210px; background:#18302e; border:1px solid #c9a86a; border-radius:10px; box-shadow:0 8px 20px rgba(0,0,0,0.45); z-index:99999; overflow:hidden;';
-
-  STATIONS.forEach((st, idx) => {
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.textContent = `📻 ${st.name}`;
-    item.style.cssText = 'display:block; width:100%; text-align:right; padding:10px 12px; border:none; border-bottom:1px solid rgba(201,168,106,0.2); background:transparent; color:#f5ebd6; cursor:pointer; font-size:0.82rem; font-family:inherit;';
-    item.onclick = () => {
-      currentStationIdx = idx;
-      dropdown.style.display = 'none';
-      startRadio();
-    };
-    dropdown.appendChild(item);
-  });
-
-  wrap.appendChild(playBtn);
-  wrap.appendChild(menuBtn);
-  wrap.appendChild(dropdown);
-
-  const anchor = document.getElementById('offline-filter-btn') || document.getElementById('reciter-select');
-  if (anchor) anchor.insertAdjacentElement('afterend', wrap);
-  else document.body.prepend(wrap);
-
-  function updateUI() {
-    if (isRadioPlaying) {
-      playBtn.textContent = '⏹️ إيقاف البث';
-      playBtn.style.background = '#2c6e49';
-      playBtn.style.color = '#ffffff';
-    } else {
-      playBtn.textContent = '📻 الإذاعة';
-      playBtn.style.background = '#1b302e';
-      playBtn.style.color = '#f3e5ab';
-    }
+  function stripTashkeel(str) {
+    return (str || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '');
   }
 
-  function updateMediaSession(stationName) {
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: stationName,
-        artist: 'مصحف الحفظ والتسميع - بث مباشر',
-        album: 'إذاعة القرآن الكريم'
-      });
-      navigator.mediaSession.setActionHandler('play', () => startRadio());
-      navigator.mediaSession.setActionHandler('pause', () => stopRadio());
-      navigator.mediaSession.setActionHandler('stop', () => stopRadio());
-    }
+  function checkOpeningPage() {
+    const banner = container.querySelector('.surah-banner');
+    const bannerText = stripTashkeel(banner ? banner.textContent : '');
+    const fullText = stripTashkeel(container.textContent || '');
+
+    const isFatiha = bannerText.includes('الفاتح');
+    const isBaqaraStart = bannerText.includes('البقر') && fullText.length < 1200;
+
+    container.classList.toggle('mushaf-opening-frame', isFatiha || isBaqaraStart);
   }
 
-  function startRadio() {
-    // إيقاف تلاوة المصحف تلقائياً لمنع تداخل الصوتين
-    if (typeof stopPlayback === 'function' && state && state.isPlaying) {
-      stopPlayback();
-    } else if (typeof audio !== 'undefined' && !audio.paused) {
-      audio.pause();
-    }
-
-    const station = STATIONS[currentStationIdx];
-    currentUrlIdx = 0;
-    isRadioPlaying = true;
-    playBtn.textContent = '⏳ جاري الاتصال...';
-
-    radioAudio.src = station.urls[currentUrlIdx];
-    radioAudio.play()
-      .then(() => {
-        updateUI();
-        updateMediaSession(station.name);
-        if (typeof showToast === 'function') showToast(`📻 ${station.name}`);
-      })
-      .catch(() => tryFallback());
-  }
-
-  function tryFallback() {
-    if (!isRadioPlaying) return;
-    const station = STATIONS[currentStationIdx];
-    currentUrlIdx++;
-    if (currentUrlIdx < station.urls.length) {
-      radioAudio.src = station.urls[currentUrlIdx];
-      radioAudio.play().then(() => updateUI()).catch(() => tryFallback());
-    } else {
-      stopRadio();
-      if (typeof showToast === 'function') showToast('تعذر الاتصال بالبث المباشر، تحقق من الإنترنت');
-    }
-  }
-
-  function stopRadio() {
-    isRadioPlaying = false;
-    radioAudio.pause();
-    radioAudio.removeAttribute('src');
-    radioAudio.load();
-    updateUI();
-  }
-
-  radioAudio.onerror = () => {
-    if (isRadioPlaying) tryFallback();
-  };
-
-  // لو المستخدم شغّل تلاوة من المصحف، الإذاعة تقف تلقائياً
-  if (typeof audio !== 'undefined') {
-    audio.addEventListener('play', () => {
-      if (isRadioPlaying) stopRadio();
-    });
-  }
-
-  playBtn.onclick = () => {
-    if (isRadioPlaying) stopRadio();
-    else startRadio();
-  };
-
-  menuBtn.onclick = (e) => {
-    e.stopPropagation();
-    dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
-  };
-
-  document.addEventListener('click', (e) => {
-    if (!wrap.contains(e.target)) dropdown.style.display = 'none';
-  });
+  const observer = new MutationObserver(checkOpeningPage);
+  observer.observe(container, { childList: true, subtree: true });
+  checkOpeningPage();
 })();

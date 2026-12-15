@@ -1872,15 +1872,16 @@ initData();
   const menu = document.getElementById('quran-radio-menu');
   if (!btn || !menu) return;
 
-  const stations = {
+ const stations = {
     egypt: [
+      'https://n02.radiojar.com/8s5u5tpdtwzuv',
       'https://stream.radiojar.com/8s5u5tpdtwzuv',
-      'https://n0e.radiojar.com/8s5u5tpdtwzuv',
-      'https://n0a.radiojar.com/8s5u5tpdtwzuv'
+      'https://backup.qurango.net/radio/mahmoud_khalil_alhussary'
     ],
     saudi: [
-      'https://stream.radiojar.com/4wqre23fytzuv',
-      'https://backup.qurango.net/radio/mix'
+      'https://backup.qurango.net/radio/mix',
+      'https://backup.qurango.net/radio/tarateel',
+      'https://stream.radiojar.com/4wqre23fytzuv'
     ]
   };
 

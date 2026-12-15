@@ -1842,15 +1842,22 @@ initData();
   });
 })();
 /* === تفعيل برواز الفاتحة وأول البقرة تلقائياً === */
-// ===== تفعيل زخرفة الفاتحة وبداية البقرة تلقائياً =====
+// ===== 1. تفعيل زخرفة الفاتحة وبداية البقرة (متوافق مع الرسم العثماني) =====
 (function setupOpeningFrame() {
   const container = document.getElementById('ayahs-container');
   if (!container) return;
 
+  function cleanArabic(str) {
+    return (str || '')
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '') // إزالة كل التشكيل وعلامات الوقف
+      .replace(/[أإآٱ]/g, 'ا') // توحيد الألف
+      .replace(/ى/g, 'ي');
+  }
+
   function checkOpeningPage() {
-    const text = container.innerText || '';
-    const isFatiha = text.includes('الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ') || text.includes('سُورَةُ الْفَاتِحَةِ');
-    const isBaqaraStart = text.includes('ذَٰلِكَ الْكِتَابُ لَا رَيْبَ') || text.includes('الٓمٓ');
+    const cleanText = cleanArabic(container.innerText);
+    const isFatiha = cleanText.includes('الحمد لله رب العالمين') || cleanText.includes('سورة الفاتحة');
+    const isBaqaraStart = cleanText.includes('ذلك الكتاب لا ريب');
     container.classList.toggle('mushaf-opening-frame', isFatiha || isBaqaraStart);
   }
 
@@ -1859,25 +1866,48 @@ initData();
   checkOpeningPage();
 })();
 
-// ===== تشغيل وإيقاف إذاعة القرآن الكريم =====
+// ===== 2. تشغيل وإيقاف إذاعة القرآن الكريم (بروابط بديلة تلقائية) =====
 (function setupQuranRadio() {
   const btn = document.getElementById('quran-radio-btn');
   if (!btn) return;
 
-  const radioAudio = new Audio('https://stream.radiojar.com/8s5u5tpdtwzuv');
+  const streams = [
+    'https://n0e.radiojar.com/8s5u5tpdtwzuv',        // إذاعة القرآن الكريم من القاهرة
+    'https://backup.qurango.net/radio/mix',          // إذاعة القرآن الكريم العامة
+    'https://backup.qurango.net/radio/tarateel'      // إذاعة التراتيل
+  ];
+
+  const radioAudio = new Audio();
   let isPlaying = false;
+  let currentIndex = 0;
+
+  function playStream(index) {
+    if (index >= streams.length) {
+      isPlaying = false;
+      btn.classList.remove('playing');
+      btn.innerHTML = '📻 الإذاعة';
+      alert('تعذر الاتصال بالبث حالياً، حاول مرة أخرى بعد قليل.');
+      return;
+    }
+
+    currentIndex = index;
+    btn.innerHTML = '⏳ جاري التشغيل...';
+    radioAudio.src = streams[index];
+    radioAudio.play().then(() => {
+      isPlaying = true;
+      btn.classList.add('playing');
+      btn.innerHTML = '🔊 إيقاف الإذاعة';
+    }).catch(() => {
+      playStream(index + 1); // يجرب الرابط اللي بعده تلقائياً
+    });
+  }
 
   btn.addEventListener('click', () => {
     if (!isPlaying) {
-      radioAudio.play().then(() => {
-        isPlaying = true;
-        btn.classList.add('playing');
-        btn.innerHTML = '🔊 إيقاف الإذاعة';
-      }).catch(() => {
-        alert('تعذر تشغيل الإذاعة حالياً، تأكد من اتصال الإنترنت.');
-      });
+      playStream(0);
     } else {
       radioAudio.pause();
+      radioAudio.src = '';
       isPlaying = false;
       btn.classList.remove('playing');
       btn.innerHTML = '📻 الإذاعة';

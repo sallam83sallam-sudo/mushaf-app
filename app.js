@@ -1842,22 +1842,22 @@ initData();
   });
 })();
 /* === تفعيل برواز الفاتحة وأول البقرة تلقائياً === */
-// ===== 1. تفعيل زخرفة الفاتحة وبداية البقرة (متوافق مع الرسم العثماني) =====
+// ===== 1. تفعيل إطار التذهيب للفاتحة وأول البقرة =====
 (function setupOpeningFrame() {
   const container = document.getElementById('ayahs-container');
   if (!container) return;
 
   function cleanArabic(str) {
     return (str || '')
-      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '') // إزالة كل التشكيل وعلامات الوقف
-      .replace(/[أإآٱ]/g, 'ا') // توحيد الألف
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
       .replace(/ى/g, 'ي');
   }
 
   function checkOpeningPage() {
     const cleanText = cleanArabic(container.innerText);
     const isFatiha = cleanText.includes('الحمد لله رب العالمين') || cleanText.includes('سورة الفاتحة');
-    const isBaqaraStart = cleanText.includes('ذلك الكتاب لا ريب');
+    const isBaqaraStart = cleanText.includes('لا ريب فيه') || cleanText.includes('سورة البقرة');
     container.classList.toggle('mushaf-opening-frame', isFatiha || isBaqaraStart);
   }
 
@@ -1866,51 +1866,74 @@ initData();
   checkOpeningPage();
 })();
 
-// ===== 2. تشغيل وإيقاف إذاعة القرآن الكريم (بروابط بديلة تلقائية) =====
+// ===== 2. إذاعة القرآن الكريم (مصر + السعودية) =====
 (function setupQuranRadio() {
   const btn = document.getElementById('quran-radio-btn');
-  if (!btn) return;
+  const menu = document.getElementById('quran-radio-menu');
+  if (!btn || !menu) return;
 
-  const streams = [
-    'https://n0e.radiojar.com/8s5u5tpdtwzuv',        // إذاعة القرآن الكريم من القاهرة
-    'https://backup.qurango.net/radio/mix',          // إذاعة القرآن الكريم العامة
-    'https://backup.qurango.net/radio/tarateel'      // إذاعة التراتيل
-  ];
+  const stations = {
+    egypt: [
+      'https://stream.radiojar.com/8s5u5tpdtwzuv',
+      'https://n0e.radiojar.com/8s5u5tpdtwzuv',
+      'https://n0a.radiojar.com/8s5u5tpdtwzuv'
+    ],
+    saudi: [
+      'https://stream.radiojar.com/4wqre23fytzuv',
+      'https://backup.qurango.net/radio/mix'
+    ]
+  };
 
   const radioAudio = new Audio();
-  let isPlaying = false;
-  let currentIndex = 0;
+  let activeKey = null;
 
-  function playStream(index) {
-    if (index >= streams.length) {
-      isPlaying = false;
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.classList.toggle('open');
+  });
+
+  document.addEventListener('click', () => menu.classList.remove('open'));
+
+  function playFromList(urls, idx, label, stationKey) {
+    if (idx >= urls.length) {
       btn.classList.remove('playing');
-      btn.innerHTML = '📻 الإذاعة';
-      alert('تعذر الاتصال بالبث حالياً، حاول مرة أخرى بعد قليل.');
+      btn.innerHTML = '📻 إذاعة القرآن الكريم';
+      activeKey = null;
+      alert('تعذر الاتصال بالبث حالياً، جرب المحطة الأخرى أو حاول بعد قليل.');
       return;
     }
-
-    currentIndex = index;
     btn.innerHTML = '⏳ جاري التشغيل...';
-    radioAudio.src = streams[index];
+    radioAudio.src = urls[idx];
     radioAudio.play().then(() => {
-      isPlaying = true;
+      activeKey = stationKey;
       btn.classList.add('playing');
-      btn.innerHTML = '🔊 إيقاف الإذاعة';
+      btn.innerHTML = `🔊 ${label}`;
+      menu.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('active-station', b.dataset.station === stationKey);
+      });
     }).catch(() => {
-      playStream(index + 1); // يجرب الرابط اللي بعده تلقائياً
+      playFromList(urls, idx + 1, label, stationKey);
     });
   }
 
-  btn.addEventListener('click', () => {
-    if (!isPlaying) {
-      playStream(0);
-    } else {
-      radioAudio.pause();
-      radioAudio.src = '';
-      isPlaying = false;
-      btn.classList.remove('playing');
-      btn.innerHTML = '📻 الإذاعة';
-    }
+  menu.querySelectorAll('button').forEach(item => {
+    item.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const key = item.dataset.station;
+      menu.classList.remove('open');
+
+      if (key === 'stop') {
+        radioAudio.pause();
+        radioAudio.src = '';
+        activeKey = null;
+        btn.classList.remove('playing');
+        btn.innerHTML = '📻 إذاعة القرآن الكريم';
+        menu.querySelectorAll('button').forEach(b => b.classList.remove('active-station'));
+      } else if (key === 'egypt') {
+        playFromList(stations.egypt, 0, 'إذاعة مصر', 'egypt');
+      } else if (key === 'saudi') {
+        playFromList(stations.saudi, 0, 'إذاعة السعودية', 'saudi');
+      }
+    });
   });
 })();

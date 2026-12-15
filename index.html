@@ -392,10 +392,16 @@
 
   <!-- إشعار منبثق -->
   <div id="toast" class="toast"></div>
-<!-- زرار إذاعة القرآن الكريم -->
-<button id="quran-radio-btn" type="button" title="إذاعة القرآن الكريم من القاهرة">
-  📻 الإذاعة
-</button>
-  <script src="app.js?v=31"></script>
+<!-- زرار وقائمة إذاعة القرآن الكريم -->
+<div id="quran-radio-wrap">
+  <button id="quran-radio-btn" type="button">📻 إذاعة القرآن الكريم</button>
+  <div id="quran-radio-menu">
+    <button type="button" data-station="egypt">🇪🇬 إذاعة القرآن الكريم (مصر)</button>
+    <button type="button" data-station="saudi">🇸🇦 إذاعة القرآن الكريم (السعودية)</button>
+    <button type="button" data-station="stop">⏹ إيقاف البث</button>
+  </div>
+</div>
+
+<script src="app.js?v=33"></script>
 </body>
 </html>

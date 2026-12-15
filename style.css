@@ -998,60 +998,96 @@ body.font-uthman-taha .ayah-span {
 }
 
 /* === 3. برواز خاص لسورة الفاتحة وأول صفحة من البقرة (أخضر زيتي وبيج كريمي) === */
-/* ===== إطار زخرفة الفاتحة وبداية البقرة ===== */
+/* ===== 1. إطار التذهيب الإسلامي للفاتحة وأول البقرة (أخضر زيتي + كريمي + بيج) ===== */
 #ayahs-container.mushaf-opening-frame {
-  border: 3px double #3f5e42 !important;
-  outline: 2px solid #5a7d5c;
-  outline-offset: 4px;
-  border-radius: 16px;
-  padding: 22px 18px !important;
-  background-color: #f5eedc;
-  box-shadow:
-    inset 0 0 0 6px #f5eedc,
-    inset 0 0 0 9px #5a7d5c,
-    inset 0 0 28px rgba(63, 94, 66, 0.18),
-    0 10px 28px rgba(0, 0, 0, 0.14) !important;
-  margin: 12px auto !important;
+  position: relative;
+  background-color: #f5eedc !important;
+  padding: 28px 22px !important;
+  margin: 10px auto !important;
+  border: 26px solid transparent !important;
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Crect width='90' height='90' fill='%23f5eedc'/%3E%3Crect x='2' y='2' width='86' height='86' fill='none' stroke='%233f5e42' stroke-width='3'/%3E%3Crect x='7' y='7' width='76' height='76' fill='none' stroke='%23c5a059' stroke-width='1.5'/%3E%3Crect x='25' y='25' width='40' height='40' fill='none' stroke='%233f5e42' stroke-width='2'/%3E%3Cpath d='M15 2 L23 15 L15 28 L2 15 Z M75 2 L88 15 L75 28 L62 15 Z M15 62 L28 75 L15 88 L2 75 Z M75 62 L88 75 L75 88 L62 75 Z' fill='%233f5e42' stroke='%23c5a059' stroke-width='1.2'/%3E%3Ccircle cx='15' cy='15' r='4' fill='%23f5eedc' stroke='%23c5a059' stroke-width='1.5'/%3E%3Ccircle cx='75' cy='15' r='4' fill='%23f5eedc' stroke='%23c5a059' stroke-width='1.5'/%3E%3Ccircle cx='15' cy='75' r='4' fill='%23f5eedc' stroke='%23c5a059' stroke-width='1.5'/%3E%3Ccircle cx='75' cy='75' r='4' fill='%23f5eedc' stroke='%23c5a059' stroke-width='1.5'/%3E%3Cpath d='M35 15 L45 7 L55 15 L45 23 Z M35 75 L45 67 L55 75 L45 83 Z M15 35 L23 45 L15 55 L7 45 Z M75 35 L83 45 L75 55 L67 45 Z' fill='%235a7d5c' stroke='%23c5a059' stroke-width='1'/%3E%3Ccircle cx='45' cy='15' r='2.5' fill='%23f5eedc'/%3E%3Ccircle cx='45' cy='75' r='2.5' fill='%23f5eedc'/%3E%3Ccircle cx='15' cy='45' r='2.5' fill='%23f5eedc'/%3E%3Ccircle cx='75' cy='45' r='2.5' fill='%23f5eedc'/%3E%3C/svg%3E") !important;
+  border-image-slice: 30 !important;
+  border-image-repeat: round !important;
+  box-shadow: 0 8px 25px rgba(63, 94, 66, 0.2) !important;
 }
 
 #ayahs-container.mushaf-opening-frame::before,
 #ayahs-container.mushaf-opening-frame::after {
-  content: '❖  ۞  ❖';
+  content: '❁ ❖ ۞ ❖ ❁';
   display: block;
   text-align: center;
   color: #3f5e42;
-  font-size: 1.15rem;
-  letter-spacing: 8px;
-  opacity: 0.9;
+  font-size: 1.1rem;
+  letter-spacing: 6px;
+  text-shadow: 0 1px 0 #c5a059;
 }
 
-#ayahs-container.mushaf-opening-frame::before { margin-bottom: 12px; }
-#ayahs-container.mushaf-opening-frame::after  { margin-top: 12px; }
+#ayahs-container.mushaf-opening-frame::before { margin-bottom: 10px; }
+#ayahs-container.mushaf-opening-frame::after  { margin-top: 10px; }
 
-/* ===== زرار إذاعة القرآن الكريم ===== */
-#quran-radio-btn {
+/* ===== 2. زرار وقائمة إذاعة القرآن الكريم ===== */
+#quran-radio-wrap {
   position: fixed;
   top: 10px;
-  left: 14px;
+  left: 12px;
   z-index: 9999;
+}
+
+#quran-radio-btn {
   background: #3f5e42;
   color: #f5eedc;
-  border: 1.5px solid #d4af37;
+  border: 1.5px solid #c5a059;
   border-radius: 20px;
-  padding: 6px 14px;
+  padding: 6px 12px;
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: bold;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
-  transition: all 0.25s ease;
 }
 
 #quran-radio-btn.playing {
   background: #b8860b;
   color: #fff;
   box-shadow: 0 0 12px rgba(212, 175, 55, 0.7);
+}
+
+#quran-radio-menu {
+  display: none;
+  position: absolute;
+  top: 42px;
+  left: 0;
+  background: #f5eedc;
+  border: 2px solid #3f5e42;
+  border-radius: 12px;
+  padding: 6px;
+  min-width: 190px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  flex-direction: column;
+  gap: 5px;
+}
+
+#quran-radio-menu.open {
+  display: flex;
+}
+
+#quran-radio-menu button {
+  background: #fffdf7;
+  color: #2c442e;
+  border: 1px solid #c5a059;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: bold;
+  cursor: pointer;
+  text-align: right;
+}
+
+#quran-radio-menu button.active-station {
+  background: #3f5e42;
+  color: #f5eedc;
 }

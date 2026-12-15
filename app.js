@@ -1842,26 +1842,45 @@ initData();
   });
 })();
 /* === تفعيل برواز الفاتحة وأول البقرة تلقائياً === */
-(function initOpeningPagesFrame() {
+// ===== تفعيل زخرفة الفاتحة وبداية البقرة تلقائياً =====
+(function setupOpeningFrame() {
   const container = document.getElementById('ayahs-container');
   if (!container) return;
 
-  function stripTashkeel(str) {
-    return (str || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '');
-  }
-
   function checkOpeningPage() {
-    const banner = container.querySelector('.surah-banner');
-    const bannerText = stripTashkeel(banner ? banner.textContent : '');
-    const fullText = stripTashkeel(container.textContent || '');
-
-    const isFatiha = bannerText.includes('الفاتح');
-    const isBaqaraStart = bannerText.includes('البقر') && fullText.length < 1200;
-
+    const text = container.innerText || '';
+    const isFatiha = text.includes('الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ') || text.includes('سُورَةُ الْفَاتِحَةِ');
+    const isBaqaraStart = text.includes('ذَٰلِكَ الْكِتَابُ لَا رَيْبَ') || text.includes('الٓمٓ');
     container.classList.toggle('mushaf-opening-frame', isFatiha || isBaqaraStart);
   }
 
   const observer = new MutationObserver(checkOpeningPage);
   observer.observe(container, { childList: true, subtree: true });
   checkOpeningPage();
+})();
+
+// ===== تشغيل وإيقاف إذاعة القرآن الكريم =====
+(function setupQuranRadio() {
+  const btn = document.getElementById('quran-radio-btn');
+  if (!btn) return;
+
+  const radioAudio = new Audio('https://stream.radiojar.com/8s5u5tpdtwzuv');
+  let isPlaying = false;
+
+  btn.addEventListener('click', () => {
+    if (!isPlaying) {
+      radioAudio.play().then(() => {
+        isPlaying = true;
+        btn.classList.add('playing');
+        btn.innerHTML = '🔊 إيقاف الإذاعة';
+      }).catch(() => {
+        alert('تعذر تشغيل الإذاعة حالياً، تأكد من اتصال الإنترنت.');
+      });
+    } else {
+      radioAudio.pause();
+      isPlaying = false;
+      btn.classList.remove('playing');
+      btn.innerHTML = '📻 الإذاعة';
+    }
+  });
 })();

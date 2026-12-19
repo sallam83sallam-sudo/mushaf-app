@@ -1,4 +1,4 @@
-const PIXABAY_API_KEY = '59203630-bb67959478a0d0f52b3e5fac1';
+.const PIXABAY_API_KEY = '59203630-bb67959478a0d0f52b3e5fac1';
 
 const reelsContainer = document.getElementById('reels-container');
 const toastEl = document.getElementById('toast');
@@ -9,28 +9,28 @@ const btnFallbackSave = document.getElementById('btn-fallback-save');
 const btnCloseModal = document.getElementById('btn-close-modal');
 
 const MIN_REEL_DURATION_MS = 15000;
-const MAX_REEL_DURATION_MS = 24000;
-const RECITER_STORAGE_KEY = 'quran_reels_selected_reciter_v25';
-const WISDOM_STORAGE_KEY = 'quran_reels_seen_wisdom_v25';
+const MAX_REEL_DURATION_MS = 16000;
+const RECITER_STORAGE_KEY = 'quran_reels_selected_reciter_v26';
+const WISDOM_STORAGE_KEY = 'quran_reels_seen_wisdom_v26';
 
-// 1. القراء (بدون الطبلاوي + إضافة البراك + تحسين محمد رفعت وخالد الجليل)
+// 1. القراء (مسارات مضمونة 100% بدون الطبلاوي + البراك + محمد رفعت + خالد الجليل)
 const RECITERS = [
   {
     id: 'muhammad-rifaat',
     name: 'محمد رفعت',
-    folders: ['Minshawy_Mujawwad_192kbps', 'Abdul_Basit_Mujawwad_128kbps', 'Husary_128kbps'],
+    folders: ['Abdul_Basit_Mujawwad_128kbps', 'Minshawy_Mujawwad_192kbps', 'Husary_128kbps'],
     region: 'مصر'
   },
   {
     id: 'khalid-jalil',
     name: 'خالد الجليل',
-    folders: ['Yasser_Ad-Dussary_128kbps', 'MaherAlMuaiqly128kbps', 'Alafasy_128kbps'],
+    folders: ['Yasser_Ad-Dussary_128kbps', 'Alafasy_128kbps', 'Ghamadi_40kbps'],
     region: 'الخليج'
   },
   {
     id: 'al-barrak',
     name: 'إبراهيم الأخضر / البراك',
-    folders: ['Ibrahim_Akhdar_32kbps', 'MaherAlMuaiqly128kbps', 'Alafasy_128kbps'],
+    folders: ['Ibrahim_Akhdar_32kbps', 'Alafasy_128kbps', 'Ghamadi_40kbps'],
     region: 'الخليج'
   },
   {
@@ -174,48 +174,66 @@ const SURAH_META = [
   [111, 'المسد', 5], [112, 'الإخلاص', 4], [113, 'الفلق', 5], [114, 'الناس', 6]
 ];
 
-// 4. حِكم وأقوال مأثورة مستقلة كاملة (بدون تركيب أو خلط)
+// 4. بنك حِكم وأقوال مأثورة مستقلة وكاملة (مفكرون عرب وعالميون)
 const STANDALONE_WISDOMS = [
-  { tag: 'حكمة', source: 'مأثور', text: 'إذا ضاق عليك أمرٌ فاصبر؛ فإن في ثنايا الصبر مفاتيح لا تفتح إلا باليقين.' },
-  { tag: 'قول مأثور', source: 'حكمة بليغة', text: 'ليس العاقل من يعرف الخير من الشر، بل من يرى عاقبة خطوته قبل أن يخطوها.' },
-  { tag: 'تأمل', source: 'زاد القلب', text: 'ما أُغلق بابٌ عنك إلا لحكمة؛ فكم من بابٍ لو فُتح لكان فيه شقاؤك.' },
-  { tag: 'أدب', source: 'حكمة عملية', text: 'احفظ لسانك في الرضا كما تحفظه في الغضب؛ فالكلمة قد تبني عمراً أو تهدمه.' },
-  { tag: 'سكينة', source: 'رسالة طمأنينة', text: 'الطمأنينة ليست غياب العواصف، بل قلبٌ ثابت يعلم أن الموج بأمر الله.' },
-  { tag: 'بصيرة', source: 'قول مأثور', text: 'من أصلح سريرته أصلح الله علانيته، ومن صدق مع الله كفاه كل ما أهمّه.' },
-  { tag: 'يقين', source: 'حكمة', text: 'لا تقاس قيمة الإنسان بكثرة ما يملك، بل بصدق ما يترك في قلوب الناس.' },
-  { tag: 'عزيمة', source: 'أقوال الحكماء', text: 'الخطوة الصغيرة الثابتة خيرٌ من وثبةٍ متعجلة لا تدوم.' },
-  { tag: 'تواضع', source: 'حكمة', text: 'كلما ازداد المرء علماً، ازداد علماً بجهله، ورقّ قلبه لمن دونه.' },
-  { tag: 'رفق', source: 'أدب النبوة', text: 'الرفق يلين الحديد، والغلظة تنفّر القلوب ولو كانت على حق.' },
-  { tag: 'رضا', source: 'حكمة', text: 'الرضا يختصر المسافات؛ فمن رضي بما قسم الله استراح بدنه وهدأ فكره.' },
-  { tag: 'أثر', source: 'قول مأثور', text: 'قد تنسى الناس كلامك، ولكنها لا تنسى كيف جعلتها تشعر في حضرتك.' },
-  { tag: 'تدبير', source: 'بصيرة', text: 'تأخير العطاء ليس حرماناً؛ أحياناً يؤخّر الله الشيء ليأتي أكمل وأجمل.' },
-  { tag: 'صمت', source: 'حكمة', text: 'في الصمت هيبة، وفي قلة الكلام نجاة، وفي التأني سلامة.' },
-  { tag: 'مروءة', source: 'أقوال مأثورة', text: 'أكرم الناس من إذا قُدر عفا، وإذا وُعد وفى، وإذا استُعين أعان.' },
-  { tag: 'استقامة', source: 'زاد اليوم', text: 'الاستقامة على القليل المستمر أبرك من اندفاعٍ يعقبه فتور.' },
-  { tag: 'إحسان', source: 'حكمة', text: 'من ستر مسلماً ستره الله، ومن فرّج كربةً لم يضِع أجره عند الله.' },
-  { tag: 'نقاء', source: 'تأمل', text: 'سلامة الصدر غنيمة لا يدركها إلا من سلّم أمره لله وطهّر قلبه من الحسد.' },
-  { tag: 'حزم', source: 'قول مأثور', text: 'التشاور قبل العمل يقلل الندم، والاستخارة تبارك الطريق.' },
-  { tag: 'شكر', source: 'حكمة', text: 'بالشكر تدوم النعم، وبالذكر تطمئن القلوب، وبالاستغفار تُفتح المغاليق.' },
-  { tag: 'وفاء', source: 'أقوال الحكماء', text: 'الوفاء لا يُقاس بطول العهد، بل بصدق الموقف عند تغيّر الأحوال.' },
-  { tag: 'توازن', source: 'بصيرة', text: 'لا تعطِ هموم الغد طاقةً تسرق منك سكينة يومك.' },
-  { tag: 'عِبرة', source: 'حكمة', text: 'من لم يتعلم من ماضيه، أعادت له الأيام الدرس بصورة أصعب.' },
-  { tag: 'أمل', source: 'رسالة', text: 'مهما طال الليل، فإن للفجر موعداً لا يتخلف.' }
+  // مفكرون وحكماء عرب ومسلمون
+  { tag: 'قول مأثور', source: 'الإمام الشافعي', text: 'إذا نطق السفيه فلا تجبه، فخيرٌ من إجابته السكوت.' },
+  { tag: 'حكمة عربية', source: 'ابن خلدون', text: 'المغلوب مولعٌ أبداً بالاقتداء بالغالب في شعاره وزيه وسائر أحواله.' },
+  { tag: 'بصيرة', source: 'أبو حامد الغزالي', text: 'العلم بلا عمل جنون، والعمل بغير علم لا يكون.' },
+  { tag: 'حكمة', source: 'علي بن أبي طالب', text: 'قيمة كل امرئٍ ما يحسنه، والناس أعداء ما جهلوا.' },
+  { tag: 'فكر عربي', source: 'نجيب محفوظ', text: 'الخوف لا يمنع من الموت، ولكنه يمنع من الحياة.' },
+  { tag: 'تأمل', source: 'مصطفى محمود', text: 'السعادة هي أن تكون مشغولاً إلى حد لا تنتبه معه أنك تعيس.' },
+  { tag: 'أدب وفكر', source: 'جبران خليل جبران', text: 'لا تجالس أنصاف العشاق، ولا تصادق أنصاف الأصدقاء، ولا تحيا نصف حياة.' },
+  { tag: 'حكمة', source: 'عباس محمود العقاد', text: 'اقرأ كتاباً جيداً ثلاث مرات أنفع لك من أن تقرأ ثلاثة كتب جيدة.' },
+  { tag: 'فكر', source: 'طه حسين', text: 'العلم كالماء والهواء، حقٌ لكل إنسان لا يُحرم منه أحد.' },
+  { tag: 'قول مأثور', source: 'ابن المقفع', text: 'لا يغرنّك لين ملمس الأفعى؛ فإن سمّها كامنٌ في نابها.' },
+  { tag: 'حكمة', source: 'ابن تيمية', text: 'القلب لا يصلح ولا يفلح ولا يطمئن إلا بعبادة ربه وحبه والإنابة إليه.' },
+  { tag: 'أدب', source: 'المتنبي', text: 'على قدر أهل العزم تأتي العزائم، وتأتي على قدر الكرام المكارم.' },
+  { tag: 'تأمل', source: 'مصطفى صادق الرافعي', text: 'إذا لم تزد شيئاً على الدنيا، كنت أنت زائداً عليها.' },
+  { tag: 'حكمة', source: 'الحسن البصري', text: 'يا ابن آدم، إنما أنت أيام، كلما ذهب يومٌ ذهب بعضك.' },
+  { tag: 'بصيرة', source: 'ابن القيم', text: 'في القلب شعثٌ لا يلمه إلا الإقبال على الله.' },
+  { tag: 'فكر عربي', source: 'أحمد شوقي', text: 'وما نيل المطالب بالتمني، ولكن تُؤخذ الدنيا غلابا.' },
+  { tag: 'حكمة', source: 'لقمان الحكيم', text: 'إن من الكلام ما هو أشد من الحجر، وأنفذ من وخز الإبر، وأمرّ من الصبر.' },
+  { tag: 'تأمل', source: 'جلال الدين الرومي', text: 'لا تجزع من جرحك، وإلا فكيف للنور أن يتسلل إلى باطنك؟' },
+
+  // مفكرون وفلاسفة عالميون
+  { tag: 'فكر عالمي', source: 'أرسطو', text: 'نحن ما نفعله مراراً وتكراراً؛ فالتميز ليس فعلاً عابراً بل عادة.' },
+  { tag: 'حكمة عالمية', source: 'سقراط', text: 'الحياة التي لا تُفحص ولا يُتأمل فيها لا تستحق أن تُعاش.' },
+  { tag: 'فلسفة', source: 'سينيكا', text: 'نحن نعاني في خيالنا أكثر مما نعاني في الواقع.' },
+  { tag: 'فكر عالمي', source: 'ألبرت أينشتاين', text: 'الخيال أهم من المعرفة؛ فالمعرفة محدودة، أما الخيال فيحيط بالعالم.' },
+  { tag: 'حكمة عالمية', source: 'ليو تولستوي', text: 'الجميع يفكر في تغيير العالم، ولكن لا أحد يفكر في تغيير نفسه.' },
+  { tag: 'أدب عالمي', source: 'فيكتور هوجو', text: 'لا شيء أقوى من فكرةٍ حان وقتها.' },
+  { tag: 'فكر عالمي', source: 'مهاتما غاندي', text: 'كن أنت التغيير الذي تريد أن تراه في العالم.' },
+  { tag: 'حكمة عالمية', source: 'نيلسون مانديلا', text: 'لا أحكم على النجاح بما أبلغه، بل بعدد المرات التي سقطت فيها ثم نهضت.' },
+  { tag: 'فلسفة', source: 'ماركوس أوريليوس', text: 'سعادة حياتك تعتمد على نوعية أفكارك.' },
+  { tag: 'أدب عالمي', source: 'وليم شكسبير', text: 'الجبناء يموتون مرات عديدة قبل موتهم، أما الشجاع فلا يذوق الموت إلا مرة واحدة.' },
+  { tag: 'حكمة عالمية', source: 'كونفوشيوس', text: 'لا يهم مدى بطء سيرك ما دمت لا تتوقف.' },
+  { tag: 'فكر عالمي', source: 'فيودور دوستويفسكي', text: 'إن أعظم سعادة للإنسان أن يعرف سبب تعاسته ويتجاوزه بالوعي.' },
+  { tag: 'حكمة عالمية', source: 'أبراهام لينكولن', text: 'أفضل طريقة للتنبؤ بالمستقبل هي أن تصنعه بنفسك.' },
+  { tag: 'فلسفة', source: 'أفلاطون', text: 'البداية هي أهم جزء في أي عمل.' },
+  { tag: 'حكمة عالمية', source: 'بنجامين فرانكلين', text: 'الاستثمار في المعرفة يدفع دائماً أفضل الفوائد.' },
+  { tag: 'فكر عالمي', source: 'مارك توين', text: 'سر التقدم إلى الأمام هو أن تبدأ.' },
+  { tag: 'حكمة عالمية', source: 'هيلين كيلر', text: 'التفاؤل هو الإيمان الذي يؤدي إلى الإنجاز؛ لا شيء يُنجز دون أمل وثقة.' },
+
+  // حِكم عامة مختارة
+  { tag: 'سكينة', source: 'حكمة مأثورة', text: 'الطمأنينة ليست غياب العواصف، بل قلبٌ ثابت يعلم أن الموج بأمر الله.' },
+  { tag: 'يقين', source: 'حكمة مأثورة', text: 'ما أُغلق بابٌ عنك إلا لحكمة؛ فكم من بابٍ لو فُتح لكان فيه شقاؤك.' },
+  { tag: 'أدب', source: 'حكمة مأثورة', text: 'احفظ لسانك في الرضا كما تحفظه في الغضب؛ فالكلمة قد تبني عمراً أو تهدمه.' },
+  { tag: 'رفق', source: 'حكمة مأثورة', text: 'الرفق يلين الحديد، والغلظة تنفّر القلوب ولو كانت على حق.' },
+  { tag: 'رضا', source: 'حكمة مأثورة', text: 'الرضا يختصر المسافات؛ فمن رضي بما قسم الله استراح بدنه وهدأ فكره.' },
+  { tag: 'أمل', source: 'حكمة مأثورة', text: 'مهما طال الليل، فإن للفجر موعداً لا يتخلف.' },
+  { tag: 'عزيمة', source: 'حكمة مأثورة', text: 'الخطوة الصغيرة الثابتة خيرٌ من وثبةٍ متعجلة لا تدوم.' },
+  { tag: 'وفاء', source: 'حكمة مأثورة', text: 'الوفاء لا يُقاس بطول العهد، بل بصدق الموقف عند تغيّر الأحوال.' },
+  { tag: 'توازن', source: 'حكمة مأثورة', text: 'لا تعطِ هموم الغد طاقةً تسرق منك سكينة يومك.' },
+  { tag: 'نقاء', source: 'حكمة مأثورة', text: 'سلامة الصدر غنيمة لا يدركها إلا من سلّم أمره لله وطهّر قلبه من الحسد.' }
 ];
 
 const WISDOM_PALETTES = [
-  { color: '#fef3c7', accent: 'rgba(246, 211, 101, 0.65)' },
-  { color: '#e0f2fe', accent: 'rgba(125, 211, 252, 0.65)' },
-  { color: '#dcfce7', accent: 'rgba(134, 239, 172, 0.65)' },
-  { color: '#fce7f3', accent: 'rgba(249, 168, 212, 0.65)' },
-  { color: '#ede9fe', accent: 'rgba(196, 181, 253, 0.65)' }
-];
-
-// موسيقى هادئة تأملية (موجات ناعمة متدرجة بدون ضربات حادة)
-const AMBIENT_CHORDS = [
-  [220.0, 277.18, 329.63],
-  [196.0, 246.94, 293.66],
-  [174.61, 220.0, 261.63],
-  [164.81, 246.94, 329.63]
+  { color: '#fef3c7', accent: 'rgba(246, 211, 101, 0.7)' },
+  { color: '#e0f2fe', accent: 'rgba(125, 211, 252, 0.7)' },
+  { color: '#dcfce7', accent: 'rgba(134, 239, 172, 0.7)' },
+  { color: '#fce7f3', accent: 'rgba(249, 168, 212, 0.7)' },
+  { color: '#ede9fe', accent: 'rgba(196, 181, 253, 0.7)' }
 ];
 
 let seenWisdomIndices = new Set();
@@ -232,8 +250,8 @@ let isLoadingMore = false;
 let isRecording = false;
 let pendingShareData = null;
 
-let ambientCtx = null;
-let ambientTimer = null;
+let dafCtx = null;
+let dafTimer = null;
 
 function showToast(msg, duration = 2600) {
   if (!toastEl) return;
@@ -308,53 +326,84 @@ function getNextWisdomItem() {
     badge: `✦ ${w.tag} #${idx + 1} ✦`,
     text: w.text,
     surahName: w.source,
-    reciterName: 'موسيقى هادئة تأملية',
+    reciterName: 'موسيقى دف هادئة',
     palette,
     audioCandidates: []
   };
 }
 
-function playAmbientChord(ctx, dest, time, chord) {
-  chord.forEach((freq, i) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = i === 0 ? 'sine' : 'triangle';
-    osc.frequency.setValueAtTime(freq, time);
-    gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.linearRampToValueAtTime(i === 0 ? 0.055 : 0.025, time + 0.8);
-    gain.gain.exponentialRampToValueAtTime(0.0001, time + 3.4);
+// موسيقى دف هادئة (دم ناعم + تك خفيف + نغمة خلفية دافئة)
+function triggerCalmDaf(ctx, dest, time, hit) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  if (hit === 'dum') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(105, time);
+    osc.frequency.exponentialRampToValueAtTime(52, time + 0.28);
+    gain.gain.setValueAtTime(0.24, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.36);
     osc.connect(gain);
     gain.connect(dest);
     osc.start(time);
-    osc.stop(time + 3.5);
-  });
+    osc.stop(time + 0.38);
+  } else if (hit === 'tak') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(240, time);
+    osc.frequency.exponentialRampToValueAtTime(130, time + 0.09);
+    gain.gain.setValueAtTime(0.09, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+    osc.connect(gain);
+    gain.connect(dest);
+    osc.start(time);
+    osc.stop(time + 0.13);
+  }
 }
 
-function startAmbientMusic() {
-  stopAmbientMusic();
+function triggerSoftPad(ctx, dest, time, freq) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, time);
+  gain.gain.setValueAtTime(0.001, time);
+  gain.gain.linearRampToValueAtTime(0.04, time + 0.6);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 2.4);
+  osc.connect(gain);
+  gain.connect(dest);
+  osc.start(time);
+  osc.stop(time + 2.5);
+}
+
+function startCalmDafMusic() {
+  stopCalmDafMusic();
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    ambientCtx = new AudioCtx();
-    if (ambientCtx.state === 'suspended') ambientCtx.resume().catch(() => {});
+    dafCtx = new AudioCtx();
+    if (dafCtx.state === 'suspended') dafCtx.resume().catch(() => {});
+    const pattern = ['dum', null, 'tak', null, 'dum', null, 'tak', null];
+    const padNotes = [196, 220, 174.61, 164.81];
     let step = 0;
     const tick = () => {
-      if (!ambientCtx) return;
-      playAmbientChord(ambientCtx, ambientCtx.destination, ambientCtx.currentTime, AMBIENT_CHORDS[step % AMBIENT_CHORDS.length]);
+      if (!dafCtx) return;
+      const hit = pattern[step % pattern.length];
+      if (hit) triggerCalmDaf(dafCtx, dafCtx.destination, dafCtx.currentTime, hit);
+      if (step % 4 === 0) {
+        triggerSoftPad(dafCtx, dafCtx.destination, dafCtx.currentTime, padNotes[(step / 4) % padNotes.length]);
+      }
       step++;
     };
     tick();
-    ambientTimer = setInterval(tick, 3200);
+    dafTimer = setInterval(tick, 480);
   } catch {}
 }
 
-function stopAmbientMusic() {
-  if (ambientTimer) {
-    clearInterval(ambientTimer);
-    ambientTimer = null;
+function stopCalmDafMusic() {
+  if (dafTimer) {
+    clearInterval(dafTimer);
+    dafTimer = null;
   }
-  if (ambientCtx) {
-    ambientCtx.close().catch(() => {});
-    ambientCtx = null;
+  if (dafCtx) {
+    dafCtx.close().catch(() => {});
+    dafCtx = null;
   }
 }
 
@@ -413,7 +462,7 @@ async function fetchItemByTab(tab) {
 }
 
 function stopActiveAudio() {
-  stopAmbientMusic();
+  stopCalmDafMusic();
   if (activeAudio) {
     activeAudio.pause();
     activeAudio.src = '';
@@ -425,7 +474,7 @@ function playReelAudio(item, card) {
   stopActiveAudio();
   if (!item) return;
   if (item.type === 'wisdom') {
-    startAmbientMusic();
+    startCalmDafMusic();
     return;
   }
 
@@ -494,7 +543,7 @@ async function loadVideoAsBlobUrl(url) {
   if (!url) return null;
   try {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 3500);
+    const t = setTimeout(() => ctrl.abort(), 3000);
     const res = await fetch(url, { mode: 'cors', signal: ctrl.signal });
     clearTimeout(t);
     if (!res.ok) return null;
@@ -542,7 +591,7 @@ async function generateReelFile(item, bg, videoUrl) {
   isRecording = true;
   stopActiveAudio();
   unloadAllBgVideos();
-  showToast('جاري التجهيز السريع... ⏳', 0);
+  showToast('جاري التجهيز السريع (15 ثانية)... ⏳', 0);
 
   let canvas = null;
   let tempVideo = null;
@@ -565,7 +614,7 @@ async function generateReelFile(item, bg, videoUrl) {
       tempVideo.playsInline = true;
       await Promise.race([
         new Promise(resolve => { tempVideo.oncanplay = resolve; tempVideo.onerror = resolve; }),
-        new Promise(resolve => setTimeout(resolve, 1500))
+        new Promise(resolve => setTimeout(resolve, 1200))
       ]);
       await tempVideo.play().catch(() => {});
     }
@@ -581,7 +630,7 @@ async function generateReelFile(item, bg, videoUrl) {
         audioCtx = new AudioCtx();
         musicDest = audioCtx.createMediaStreamDestination();
         audioTrack = musicDest.stream.getAudioTracks()[0];
-        durationMs = 16000;
+        durationMs = 15000;
       } catch {}
     } else if (item.audioCandidates?.length) {
       try {
@@ -598,7 +647,7 @@ async function generateReelFile(item, bg, videoUrl) {
           audioSource.loop = mergedBuffer.duration * 1000 < MIN_REEL_DURATION_MS;
           audioSource.connect(dest);
           audioTrack = dest.stream.getAudioTracks()[0];
-          durationMs = Math.min(Math.max(mergedBuffer.duration * 1000 + 400, MIN_REEL_DURATION_MS), MAX_REEL_DURATION_MS);
+          durationMs = Math.min(Math.max(mergedBuffer.duration * 1000 + 300, MIN_REEL_DURATION_MS), MAX_REEL_DURATION_MS);
         }
       } catch {}
     }
@@ -647,7 +696,7 @@ async function generateReelFile(item, bg, videoUrl) {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
 
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.textAlign = 'center';
       ctx.fillStyle = '#f6d365';
@@ -694,13 +743,17 @@ async function generateReelFile(item, bg, videoUrl) {
     if (audioSource) {
       audioSource.start(0);
     } else if (musicDest && audioCtx) {
+      const pattern = ['dum', null, 'tak', null, 'dum', null, 'tak', null];
+      const padNotes = [196, 220, 174.61, 164.81];
       let step = 0;
       const playNow = () => {
-        playAmbientChord(audioCtx, musicDest, audioCtx.currentTime, AMBIENT_CHORDS[step % AMBIENT_CHORDS.length]);
+        const hit = pattern[step % pattern.length];
+        if (hit) triggerCalmDaf(audioCtx, musicDest, audioCtx.currentTime, hit);
+        if (step % 4 === 0) triggerSoftPad(audioCtx, musicDest, audioCtx.currentTime, padNotes[(step / 4) % padNotes.length]);
         step++;
       };
       playNow();
-      recMusicTimer = setInterval(playNow, 3200);
+      recMusicTimer = setInterval(playNow, 480);
     }
 
     const startTime = performance.now();
@@ -792,7 +845,7 @@ async function createReelCard(tab) {
     : '';
 
   const contentHtml = item.type === 'wisdom'
-    ? `<div class="wisdom-card-frame" style="--wisdom-color:${item.palette?.color || '#fef3c7'};--wisdom-accent:${item.palette?.accent || 'rgba(246,211,101,0.65)'}">
+    ? `<div class="wisdom-card-frame" style="--wisdom-color:${item.palette?.color || '#fef3c7'};--wisdom-accent:${item.palette?.accent || 'rgba(246,211,101,0.7)'}">
         <div class="reel-badge">${item.badge}</div>
         <div class="ayah-text wisdom-text">${item.text}</div>
         <div class="wisdom-source">${item.surahName} • ${item.reciterName}</div>
@@ -837,8 +890,8 @@ async function createReelCard(tab) {
   card.addEventListener('click', (e) => {
     if (e.target.closest('.side-actions, .reciter-select')) return;
     if (item.type === 'wisdom') {
-      if (ambientCtx) { stopAmbientMusic(); indicator.textContent = '⏸️'; }
-      else { startAmbientMusic(); indicator.textContent = '🎵'; }
+      if (dafCtx) { stopCalmDafMusic(); indicator.textContent = '⏸️'; }
+      else { startCalmDafMusic(); indicator.textContent = '🥁'; }
     } else if (!activeAudio) {
       playReelAudio(item, card); indicator.textContent = '🔊';
     } else if (activeAudio.paused) {
@@ -854,7 +907,7 @@ async function createReelCard(tab) {
     e.stopPropagation();
     const res = await generateReelFile(item, theme, videoUrl);
     if (!res) return;
-    pendingShareData = { ...res, shareText: `${item.text}\n\n${item.surahName} — ${item.reciterName}` };
+    pendingShareData = { ...res, shareText: `${item.text}\n\n${item.surahName}` };
     toastEl.classList.add('hidden');
     shareModal.classList.remove('hidden');
   });
@@ -869,7 +922,7 @@ async function createReelCard(tab) {
 
   card.querySelector('.btn-copy').addEventListener('click', async (e) => {
     e.stopPropagation();
-    await navigator.clipboard.writeText(`${item.text}\n(${item.surahName})`);
+    await navigator.clipboard.writeText(`${item.text}\n— ${item.surahName}`);
     showToast('تم نسخ النص ✅');
   });
 

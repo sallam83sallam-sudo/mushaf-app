@@ -8,23 +8,29 @@ const btnNativeShare = document.getElementById('btn-native-share');
 const btnFallbackSave = document.getElementById('btn-fallback-save');
 const btnCloseModal = document.getElementById('btn-close-modal');
 
-const MIN_REEL_DURATION_MS = 62000;
-const MAX_REEL_DURATION_MS = 120000;
-const RECITER_STORAGE_KEY = 'quran_reels_selected_reciter_v24';
-const WISDOM_STORAGE_KEY = 'quran_reels_seen_wisdom_v24';
+const MIN_REEL_DURATION_MS = 15000;
+const MAX_REEL_DURATION_MS = 24000;
+const RECITER_STORAGE_KEY = 'quran_reels_selected_reciter_v25';
+const WISDOM_STORAGE_KEY = 'quran_reels_seen_wisdom_v25';
 
-// 1. القراء (مع إصلاح محمد رفعت وخالد الجليل وسلاسل احتياطية متعددة)
+// 1. القراء (بدون الطبلاوي + إضافة البراك + تحسين محمد رفعت وخالد الجليل)
 const RECITERS = [
   {
     id: 'muhammad-rifaat',
-    name: 'محمد رفعت (تلاوة بديلة مستقرة)',
-    folders: ['Minshawy_Mujawwad_192kbps', 'Mohammad_al_Tablaway_128kbps', 'Husary_128kbps'],
+    name: 'محمد رفعت',
+    folders: ['Minshawy_Mujawwad_192kbps', 'Abdul_Basit_Mujawwad_128kbps', 'Husary_128kbps'],
     region: 'مصر'
   },
   {
     id: 'khalid-jalil',
-    name: 'خالد الجليل (تلاوة بديلة مستقرة)',
+    name: 'خالد الجليل',
     folders: ['Yasser_Ad-Dussary_128kbps', 'MaherAlMuaiqly128kbps', 'Alafasy_128kbps'],
+    region: 'الخليج'
+  },
+  {
+    id: 'al-barrak',
+    name: 'إبراهيم الأخضر / البراك',
+    folders: ['Ibrahim_Akhdar_32kbps', 'MaherAlMuaiqly128kbps', 'Alafasy_128kbps'],
     region: 'الخليج'
   },
   {
@@ -43,12 +49,6 @@ const RECITERS = [
     id: 'minshawy-muj',
     name: 'محمد صديق المنشاوي (مجود)',
     folders: ['Minshawy_Mujawwad_192kbps', 'Minshawy_Murattal_128kbps'],
-    region: 'مصر'
-  },
-  {
-    id: 'tablaway',
-    name: 'محمد محمود الطبلاوي',
-    folders: ['Mohammad_al_Tablaway_128kbps', 'Minshawy_Mujawwad_192kbps'],
     region: 'مصر'
   },
   {
@@ -174,7 +174,7 @@ const SURAH_META = [
   [111, 'المسد', 5], [112, 'الإخلاص', 4], [113, 'الفلق', 5], [114, 'الناس', 6]
 ];
 
-// 4. حِكم وأقوال مأثورة مستقلة كاملة (بدون تركيب أو خلط بين الجمل)
+// 4. حِكم وأقوال مأثورة مستقلة كاملة (بدون تركيب أو خلط)
 const STANDALONE_WISDOMS = [
   { tag: 'حكمة', source: 'مأثور', text: 'إذا ضاق عليك أمرٌ فاصبر؛ فإن في ثنايا الصبر مفاتيح لا تفتح إلا باليقين.' },
   { tag: 'قول مأثور', source: 'حكمة بليغة', text: 'ليس العاقل من يعرف الخير من الشر، بل من يرى عاقبة خطوته قبل أن يخطوها.' },
@@ -210,11 +210,12 @@ const WISDOM_PALETTES = [
   { color: '#ede9fe', accent: 'rgba(196, 181, 253, 0.65)' }
 ];
 
-// أنماط دف إسلامي متعددة (تتبدل مع كل حكمة)
-const DAF_PATTERNS = [
-  { name: 'دف سماعي هادئ', tempoMs: 460, seq: ['dum', null, 'tak', null, 'dum', null, 'tak', 'tak'] },
-  { name: 'نبض حجازي متزن', tempoMs: 390, seq: ['dum', 'tak', null, 'dum', null, 'tak', 'dum', null] },
-  { name: 'إيقاع تأملي بطيء', tempoMs: 540, seq: ['dum', null, null, 'tak', 'dum', null, 'tak', null] }
+// موسيقى هادئة تأملية (موجات ناعمة متدرجة بدون ضربات حادة)
+const AMBIENT_CHORDS = [
+  [220.0, 277.18, 329.63],
+  [196.0, 246.94, 293.66],
+  [174.61, 220.0, 261.63],
+  [164.81, 246.94, 329.63]
 ];
 
 let seenWisdomIndices = new Set();
@@ -231,10 +232,10 @@ let isLoadingMore = false;
 let isRecording = false;
 let pendingShareData = null;
 
-let liveDafCtx = null;
-let liveDafTimer = null;
+let ambientCtx = null;
+let ambientTimer = null;
 
-function showToast(msg, duration = 3200) {
+function showToast(msg, duration = 2600) {
   if (!toastEl) return;
   toastEl.textContent = msg;
   toastEl.classList.remove('hidden');
@@ -277,10 +278,10 @@ function buildQuranAudioCandidates(clip, reciter) {
 
 function pickRandomSurahClip() {
   const [surah, name, totalVerses] = SURAH_META[Math.floor(Math.random() * SURAH_META.length)];
-  if (totalVerses <= 12) {
+  if (totalVerses <= 10) {
     return { surah, start: 1, end: totalVerses, name: `سُورَةُ ${name}`, fullSurah: true };
   }
-  const span = Math.min(5, totalVerses);
+  const span = Math.min(3, totalVerses);
   const start = Math.floor(Math.random() * (totalVerses - span + 1)) + 1;
   const end = start + span - 1;
   return { surah, start, end, name: `سُورَةُ ${name}`, fullSurah: false };
@@ -290,12 +291,10 @@ function getNextWisdomItem() {
   if (seenWisdomIndices.size >= STANDALONE_WISDOMS.length) {
     seenWisdomIndices.clear();
   }
-
   const remaining = [];
   for (let i = 0; i < STANDALONE_WISDOMS.length; i++) {
     if (!seenWisdomIndices.has(i)) remaining.push(i);
   }
-
   const idx = remaining[Math.floor(Math.random() * remaining.length)];
   seenWisdomIndices.add(idx);
   try {
@@ -304,82 +303,65 @@ function getNextWisdomItem() {
 
   const w = STANDALONE_WISDOMS[idx];
   const palette = WISDOM_PALETTES[idx % WISDOM_PALETTES.length];
-  const dafPattern = DAF_PATTERNS[idx % DAF_PATTERNS.length];
-
   return {
     type: 'wisdom',
     badge: `✦ ${w.tag} #${idx + 1} ✦`,
     text: w.text,
     surahName: w.source,
-    reciterName: dafPattern.name,
+    reciterName: 'موسيقى هادئة تأملية',
     palette,
-    dafPattern,
     audioCandidates: []
   };
 }
 
-function triggerDafHit(ctx, dest, time, type, patternIndex = 0) {
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  const pitchShift = patternIndex === 1 ? 1.08 : patternIndex === 2 ? 0.94 : 1;
-
-  if (type === 'dum') {
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(112 * pitchShift, time);
-    osc.frequency.exponentialRampToValueAtTime(50 * pitchShift, time + 0.25);
-    gain.gain.setValueAtTime(0.32, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.33);
+function playAmbientChord(ctx, dest, time, chord) {
+  chord.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = i === 0 ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(freq, time);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(i === 0 ? 0.055 : 0.025, time + 0.8);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 3.4);
     osc.connect(gain);
     gain.connect(dest);
     osc.start(time);
-    osc.stop(time + 0.35);
-  } else {
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(295 * pitchShift, time);
-    osc.frequency.exponentialRampToValueAtTime(145 * pitchShift, time + 0.08);
-    gain.gain.setValueAtTime(0.14, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.11);
-    osc.connect(gain);
-    gain.connect(dest);
-    osc.start(time);
-    osc.stop(time + 0.12);
-  }
+    osc.stop(time + 3.5);
+  });
 }
 
-function startLiveDaf(pattern = DAF_PATTERNS[0]) {
-  stopLiveDaf();
+function startAmbientMusic() {
+  stopAmbientMusic();
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    liveDafCtx = new AudioCtx();
-    if (liveDafCtx.state === 'suspended') liveDafCtx.resume().catch(() => {});
-    const pIdx = Math.max(0, DAF_PATTERNS.indexOf(pattern));
+    ambientCtx = new AudioCtx();
+    if (ambientCtx.state === 'suspended') ambientCtx.resume().catch(() => {});
     let step = 0;
-    const playStep = () => {
-      if (!liveDafCtx) return;
-      const hit = pattern.seq[step % pattern.seq.length];
-      if (hit) triggerDafHit(liveDafCtx, liveDafCtx.destination, liveDafCtx.currentTime, hit, pIdx);
+    const tick = () => {
+      if (!ambientCtx) return;
+      playAmbientChord(ambientCtx, ambientCtx.destination, ambientCtx.currentTime, AMBIENT_CHORDS[step % AMBIENT_CHORDS.length]);
       step++;
     };
-    playStep();
-    liveDafTimer = setInterval(playStep, pattern.tempoMs);
+    tick();
+    ambientTimer = setInterval(tick, 3200);
   } catch {}
 }
 
-function stopLiveDaf() {
-  if (liveDafTimer) {
-    clearInterval(liveDafTimer);
-    liveDafTimer = null;
+function stopAmbientMusic() {
+  if (ambientTimer) {
+    clearInterval(ambientTimer);
+    ambientTimer = null;
   }
-  if (liveDafCtx) {
-    liveDafCtx.close().catch(() => {});
-    liveDafCtx = null;
+  if (ambientCtx) {
+    ambientCtx.close().catch(() => {});
+    ambientCtx = null;
   }
 }
 
 async function getPixabayVideo(theme) {
   if (!videoPool[theme.query]) {
     try {
-      const url = `https://pixabay.com/api/videos/?key=${PIXABAY_API_KEY}&q=${encodeURIComponent(theme.query)}&per_page=10`;
+      const url = `https://pixabay.com/api/videos/?key=${PIXABAY_API_KEY}&q=${encodeURIComponent(theme.query)}&per_page=8`;
       const res = await fetch(url);
       const data = await res.json();
       videoPool[theme.query] = (data.hits || [])
@@ -394,9 +376,7 @@ async function getPixabayVideo(theme) {
 }
 
 async function fetchItemByTab(tab) {
-  if (tab === 'wisdom') {
-    return getNextWisdomItem();
-  }
+  if (tab === 'wisdom') return getNextWisdomItem();
 
   const clip = pickRandomSurahClip();
   const savedMode = getSavedReciterMode();
@@ -433,7 +413,7 @@ async function fetchItemByTab(tab) {
 }
 
 function stopActiveAudio() {
-  stopLiveDaf();
+  stopAmbientMusic();
   if (activeAudio) {
     activeAudio.pause();
     activeAudio.src = '';
@@ -444,9 +424,8 @@ function stopActiveAudio() {
 function playReelAudio(item, card) {
   stopActiveAudio();
   if (!item) return;
-
   if (item.type === 'wisdom') {
-    startLiveDaf(item.dafPattern || DAF_PATTERNS[0]);
+    startAmbientMusic();
     return;
   }
 
@@ -514,7 +493,10 @@ function unloadAllBgVideos() {
 async function loadVideoAsBlobUrl(url) {
   if (!url) return null;
   try {
-    const res = await fetch(url, { mode: 'cors' });
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 3500);
+    const res = await fetch(url, { mode: 'cors', signal: ctrl.signal });
+    clearTimeout(t);
     if (!res.ok) return null;
     const blob = await res.blob();
     return URL.createObjectURL(blob);
@@ -525,7 +507,7 @@ async function loadVideoAsBlobUrl(url) {
 
 async function buildMergedAudio(audioCtx, urls) {
   const buffers = [];
-  for (const u of urls) {
+  for (const u of urls.slice(0, 2)) {
     try {
       const res = await fetch(u, { mode: 'cors' });
       if (!res.ok) continue;
@@ -539,7 +521,6 @@ async function buildMergedAudio(audioCtx, urls) {
   const sampleRate = buffers[0].sampleRate;
   const totalLength = buffers.reduce((sum, b) => sum + b.length, 0);
   const merged = audioCtx.createBuffer(1, totalLength, sampleRate);
-
   let offset = 0;
   for (const buf of buffers) {
     merged.getChannelData(0).set(buf.getChannelData(0), offset);
@@ -554,25 +535,25 @@ async function generateReelFile(item, bg, videoUrl) {
     return null;
   }
   if (isRecording) {
-    showToast('جاري تجهيز فيديو حالياً، انتظر لحظة ⏳');
+    showToast('جاري تجهيز فيديو حالياً ⏳');
     return null;
   }
 
   isRecording = true;
   stopActiveAudio();
   unloadAllBgVideos();
-  showToast('جاري تحميل الصوت والخلفية... ⏳', 0);
+  showToast('جاري التجهيز السريع... ⏳', 0);
 
   let canvas = null;
   let tempVideo = null;
   let tempVideoUrl = null;
   let audioCtx = null;
-  let recDafTimer = null;
+  let recMusicTimer = null;
 
   try {
     canvas = document.createElement('canvas');
-    canvas.width = 540;
-    canvas.height = 960;
+    canvas.width = 480;
+    canvas.height = 854;
     const ctx = canvas.getContext('2d', { alpha: false });
 
     tempVideoUrl = await loadVideoAsBlobUrl(videoUrl);
@@ -582,27 +563,25 @@ async function generateReelFile(item, bg, videoUrl) {
       tempVideo.muted = true;
       tempVideo.loop = true;
       tempVideo.playsInline = true;
-      await new Promise(resolve => {
-        tempVideo.oncanplay = resolve;
-        tempVideo.onerror = resolve;
-        setTimeout(resolve, 3500);
-      });
+      await Promise.race([
+        new Promise(resolve => { tempVideo.oncanplay = resolve; tempVideo.onerror = resolve; }),
+        new Promise(resolve => setTimeout(resolve, 1500))
+      ]);
       await tempVideo.play().catch(() => {});
     }
 
     let audioSource = null;
     let audioTrack = null;
-    let dafDest = null;
+    let musicDest = null;
     let durationMs = MIN_REEL_DURATION_MS;
-
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
 
     if (item.type === 'wisdom') {
       try {
         audioCtx = new AudioCtx();
-        dafDest = audioCtx.createMediaStreamDestination();
-        audioTrack = dafDest.stream.getAudioTracks()[0];
-        durationMs = MIN_REEL_DURATION_MS;
+        musicDest = audioCtx.createMediaStreamDestination();
+        audioTrack = musicDest.stream.getAudioTracks()[0];
+        durationMs = 16000;
       } catch {}
     } else if (item.audioCandidates?.length) {
       try {
@@ -619,15 +598,14 @@ async function generateReelFile(item, bg, videoUrl) {
           audioSource.loop = mergedBuffer.duration * 1000 < MIN_REEL_DURATION_MS;
           audioSource.connect(dest);
           audioTrack = dest.stream.getAudioTracks()[0];
-          const computed = mergedBuffer.duration * 1000 + 800;
-          durationMs = Math.min(Math.max(computed, MIN_REEL_DURATION_MS), MAX_REEL_DURATION_MS);
+          durationMs = Math.min(Math.max(mergedBuffer.duration * 1000 + 400, MIN_REEL_DURATION_MS), MAX_REEL_DURATION_MS);
         }
       } catch {}
     }
 
     const bodyText = item.text;
     const fontFamily = 'Amiri, Cairo, serif';
-    const fontSize = bodyText.length > 260 ? 23 : bodyText.length > 150 ? 29 : 34;
+    const fontSize = bodyText.length > 260 ? 22 : bodyText.length > 150 ? 27 : 32;
 
     function wrapText(text, maxWidth) {
       ctx.font = `bold ${fontSize}px ${fontFamily}`;
@@ -646,14 +624,14 @@ async function generateReelFile(item, bg, videoUrl) {
       if (line) lines.push(line);
       return lines;
     }
-    const lines = wrapText(bodyText, 450);
+    const lines = wrapText(bodyText, 410);
 
     function renderFrame() {
       let drewVideo = false;
       if (tempVideo && tempVideo.readyState >= 2) {
         try {
-          const vw = tempVideo.videoWidth || 540;
-          const vh = tempVideo.videoHeight || 960;
+          const vw = tempVideo.videoWidth || 480;
+          const vh = tempVideo.videoHeight || 854;
           const scale = Math.max(canvas.width / vw, canvas.height / vh);
           const w = vw * scale;
           const h = vh * scale;
@@ -661,7 +639,6 @@ async function generateReelFile(item, bg, videoUrl) {
           drewVideo = true;
         } catch {}
       }
-
       if (!drewVideo) {
         const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
         grad.addColorStop(0, bg.colors[0]);
@@ -672,71 +649,43 @@ async function generateReelFile(item, bg, videoUrl) {
 
       ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-
       ctx.textAlign = 'center';
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.94)';
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetY = 2;
-
       ctx.fillStyle = '#f6d365';
-      ctx.font = `bold 29px ${fontFamily}`;
-      ctx.fillText(item.badge, 270, 165);
+      ctx.font = `bold 26px ${fontFamily}`;
+      ctx.fillText(item.badge, 240, 150);
 
       ctx.fillStyle = item.palette?.color || '#ffffff';
       ctx.font = `bold ${fontSize}px ${fontFamily}`;
-      const lineHeight = fontSize * 1.75;
-      const totalHeight = lines.length * lineHeight;
-      let y = 470 - totalHeight / 2;
+      const lineHeight = fontSize * 1.7;
+      let y = 420 - (lines.length * lineHeight) / 2;
       for (const l of lines) {
-        ctx.fillText(l, 270, y);
+        ctx.fillText(l, 240, y);
         y += lineHeight;
       }
 
       ctx.fillStyle = '#f6d365';
-      ctx.font = 'bold 22px Cairo, sans-serif';
-      ctx.fillText(item.surahName, 270, 795);
-
+      ctx.font = 'bold 20px Cairo, sans-serif';
+      ctx.fillText(item.surahName, 240, 710);
       ctx.fillStyle = '#f8fafc';
-      ctx.font = '19px Cairo, sans-serif';
-      ctx.fillText(item.reciterName, 270, 832);
-
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetY = 0;
+      ctx.font = '17px Cairo, sans-serif';
+      ctx.fillText(item.reciterName, 240, 744);
     }
 
     renderFrame();
 
-    const canvasStream = canvas.captureStream(24);
-    const tracks = [...canvasStream.getVideoTracks()];
+    const tracks = [...canvas.captureStream(18).getVideoTracks()];
     if (audioTrack) tracks.push(audioTrack);
-    const combinedStream = new MediaStream(tracks);
-
-    const candidates = [
-      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-      'video/mp4;codecs=avc1',
-      'video/mp4',
-      'video/webm;codecs=vp8,opus',
-      'video/webm'
-    ];
-    const mimeType = candidates.find(t => MediaRecorder.isTypeSupported(t)) || '';
-    const options = { videoBitsPerSecond: 1200000, audioBitsPerSecond: 96000 };
-    if (mimeType) options.mimeType = mimeType;
-
-    const recorder = new MediaRecorder(combinedStream, options);
+    const recorder = new MediaRecorder(new MediaStream(tracks), { videoBitsPerSecond: 900000, audioBitsPerSecond: 64000 });
     const chunks = [];
-    recorder.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) chunks.push(e.data);
-    };
+    recorder.ondataavailable = (e) => { if (e.data?.size > 0) chunks.push(e.data); };
 
     const resultPromise = new Promise((resolve) => {
       recorder.onstop = () => {
-        const finalType = (recorder.mimeType || mimeType || 'video/mp4').split(';')[0];
+        const finalType = (recorder.mimeType || 'video/webm').split(';')[0];
         const ext = finalType.includes('mp4') ? 'mp4' : 'webm';
         const filename = `QuranReel_${Date.now()}.${ext}`;
         const blob = new Blob(chunks, { type: finalType });
-        const file = new File([blob], filename, { type: finalType });
-        const url = URL.createObjectURL(blob);
-        resolve({ file, blob, url, filename });
+        resolve({ file: new File([blob], filename, { type: finalType }), blob, url: URL.createObjectURL(blob), filename });
       };
     });
 
@@ -744,65 +693,43 @@ async function generateReelFile(item, bg, videoUrl) {
     if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
     if (audioSource) {
       audioSource.start(0);
-    } else if (dafDest && audioCtx) {
-      const pattern = item.dafPattern || DAF_PATTERNS[0];
-      const pIdx = Math.max(0, DAF_PATTERNS.indexOf(pattern));
+    } else if (musicDest && audioCtx) {
       let step = 0;
-      const hitNow = () => {
-        const h = pattern.seq[step % pattern.seq.length];
-        if (h) triggerDafHit(audioCtx, dafDest, audioCtx.currentTime, h, pIdx);
+      const playNow = () => {
+        playAmbientChord(audioCtx, musicDest, audioCtx.currentTime, AMBIENT_CHORDS[step % AMBIENT_CHORDS.length]);
         step++;
       };
-      hitNow();
-      recDafTimer = setInterval(hitNow, pattern.tempoMs);
+      playNow();
+      recMusicTimer = setInterval(playNow, 3200);
     }
 
     const startTime = performance.now();
     let lastDraw = 0;
-    let lastSecShown = -1;
-
     function loop(now) {
       const elapsed = now - startTime;
-      const remainingSec = Math.max(1, Math.ceil((durationMs - elapsed) / 1000));
-      if (remainingSec !== lastSecShown) {
-        lastSecShown = remainingSec;
-        showToast(`جاري التجهيز... متبقي ${remainingSec} ثانية ⏳`, 0);
-      }
-
-      if (now - lastDraw >= 41) {
+      if (now - lastDraw >= 55) {
         renderFrame();
         lastDraw = now;
       }
-
       if (elapsed < durationMs) {
         requestAnimationFrame(loop);
       } else {
-        if (recDafTimer) clearInterval(recDafTimer);
-        if (audioSource) {
-          try { audioSource.stop(); } catch {}
-        }
+        if (recMusicTimer) clearInterval(recMusicTimer);
+        if (audioSource) { try { audioSource.stop(); } catch {} }
         if (recorder.state !== 'inactive') recorder.stop();
       }
     }
-
     requestAnimationFrame(loop);
     return await resultPromise;
   } catch {
-    showToast('حدث خطأ أثناء التجهيز، حاول مرة أخرى');
+    showToast('حدث خطأ أثناء التجهيز');
     return null;
   } finally {
-    if (recDafTimer) clearInterval(recDafTimer);
-    if (tempVideo) {
-      tempVideo.pause();
-      tempVideo.removeAttribute('src');
-      tempVideo.load();
-    }
+    if (recMusicTimer) clearInterval(recMusicTimer);
+    if (tempVideo) { tempVideo.pause(); tempVideo.removeAttribute('src'); tempVideo.load(); }
     if (tempVideoUrl) URL.revokeObjectURL(tempVideoUrl);
     if (audioCtx) audioCtx.close().catch(() => {});
-    if (canvas) {
-      canvas.width = 0;
-      canvas.height = 0;
-    }
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
     isRecording = false;
     loadAndPlayVideoElement(activeCard);
   }
@@ -815,36 +742,26 @@ function triggerFileDownload(url, filename) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  showToast('✅ تم حفظ الفيديو في المعرض!');
+  showToast('✅ تم حفظ الفيديو!');
 }
 
 function closeShareModal() {
   shareModal.classList.add('hidden');
-  if (pendingShareData?.url) {
-    URL.revokeObjectURL(pendingShareData.url);
-  }
+  if (pendingShareData?.url) URL.revokeObjectURL(pendingShareData.url);
   pendingShareData = null;
 }
 
 btnNativeShare.addEventListener('click', async () => {
   if (!pendingShareData) return;
   const { file, shareText, url, filename } = pendingShareData;
-
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
-      await navigator.share({
-        files: [file],
-        title: 'ريلز القرآن والحِكم',
-        text: shareText
-      });
+      await navigator.share({ files: [file], title: 'ريلز القرآن والحِكم', text: shareText });
       closeShareModal();
-      showToast('✅ تمت المشاركة بنجاح!');
+      showToast('✅ تمت المشاركة!');
       return;
-    } catch (err) {
-      if (err.name === 'AbortError') return;
-    }
+    } catch (err) { if (err.name === 'AbortError') return; }
   }
-
   triggerFileDownload(url, filename);
   closeShareModal();
 });
@@ -859,78 +776,43 @@ btnCloseModal.addEventListener('click', closeShareModal);
 
 async function createReelCard(tab) {
   const theme = BG_THEMES[Math.floor(Math.random() * BG_THEMES.length)];
-  const [item, videoUrl] = await Promise.all([
-    fetchItemByTab(tab),
-    getPixabayVideo(theme)
-  ]);
+  const [item, videoUrl] = await Promise.all([fetchItemByTab(tab), getPixabayVideo(theme)]);
 
   const card = document.createElement('section');
   card.className = 'reel-card';
   card.style.background = `linear-gradient(135deg, ${theme.colors[0]}, ${theme.colors[1]})`;
   if (videoUrl) card.dataset.videoUrl = videoUrl;
 
-  let textClass = '';
-  if (item.type === 'wisdom') textClass = 'wisdom-text';
-  else if (item.text.length > 260) textClass = 'long-text';
-  else if (item.text.length > 140) textClass = 'medium-text';
-
   const savedReciter = getSavedReciterMode();
   const reciterSelectHtml = item.type === 'quran'
-    ? `
-      <select class="reciter-select" aria-label="اختر القارئ">
+    ? `<select class="reciter-select" aria-label="اختر القارئ">
         <option value="auto" ${savedReciter === 'auto' ? 'selected' : ''}>تلقائي (عشوائي)</option>
-        ${RECITERS.map(r => `
-          <option value="${r.id}" ${savedReciter === r.id ? 'selected' : ''}>
-            ${r.region} — ${r.name}
-          </option>
-        `).join('')}
-      </select>
-    `
+        ${RECITERS.map(r => `<option value="${r.id}" ${savedReciter === r.id ? 'selected' : ''}>${r.region} — ${r.name}</option>`).join('')}
+      </select>`
     : '';
 
   const contentHtml = item.type === 'wisdom'
-    ? `
-      <div class="wisdom-card-frame" style="--wisdom-color:${item.palette?.color || '#fef3c7'};--wisdom-accent:${item.palette?.accent || 'rgba(246,211,101,0.65)'}">
+    ? `<div class="wisdom-card-frame" style="--wisdom-color:${item.palette?.color || '#fef3c7'};--wisdom-accent:${item.palette?.accent || 'rgba(246,211,101,0.65)'}">
         <div class="reel-badge">${item.badge}</div>
-        <div class="ayah-text ${textClass}">${item.text}</div>
+        <div class="ayah-text wisdom-text">${item.text}</div>
         <div class="wisdom-source">${item.surahName} • ${item.reciterName}</div>
-      </div>
-    `
-    : `
-      <div class="reel-badge">${item.badge}</div>
-      <div class="ayah-text ${textClass}">${item.text}</div>
-      <div class="meta-pill">
-        <span>${item.surahName}</span>
-        <span class="meta-dot">•</span>
-        <span class="reciter-label">${item.reciterName}</span>
-      </div>
-      ${reciterSelectHtml}
-    `;
+      </div>`
+    : `<div class="reel-badge">${item.badge}</div>
+      <div class="ayah-text">${item.text}</div>
+      <div class="meta-pill"><span>${item.surahName}</span><span class="meta-dot">•</span><span class="reciter-label">${item.reciterName}</span></div>
+      ${reciterSelectHtml}`;
 
   card.innerHTML = `
     <div class="live-bg"></div>
     ${videoUrl ? `<video class="bg-video" muted loop playsinline preload="none"></video>` : ''}
-    <div class="reel-content">
-      ${contentHtml}
-      <div class="bg-counter">مشهد: ${theme.label} • مدة ≥ 62ث</div>
-    </div>
+    <div class="reel-content">${contentHtml}<div class="bg-counter">مشهد: ${theme.label}</div></div>
     <div class="side-actions">
-      <button class="action-btn btn-share" type="button">
-        <span class="action-icon share-icon">📤</span>
-        <span>مشاركة فيديو</span>
-      </button>
-      <button class="action-btn btn-download" type="button">
-        <span class="action-icon download-icon">⬇️</span>
-        <span>حفظ</span>
-      </button>
-      <button class="action-btn btn-copy" type="button">
-        <span class="action-icon">📋</span>
-        <span>نسخ</span>
-      </button>
+      <button class="action-btn btn-share" type="button"><span class="action-icon">📤</span><span>مشاركة فيديو</span></button>
+      <button class="action-btn btn-download" type="button"><span class="action-icon">⬇️</span><span>حفظ</span></button>
+      <button class="action-btn btn-copy" type="button"><span class="action-icon">📋</span><span>نسخ</span></button>
     </div>
     <div class="play-indicator">▶️</div>
   `;
-
   card._item = item;
 
   const reciterSelect = card.querySelector('.reciter-select');
@@ -940,24 +822,13 @@ async function createReelCard(tab) {
       e.stopPropagation();
       const chosenId = e.target.value;
       saveReciterMode(chosenId);
-
-      const chosenReciter =
-        chosenId === 'auto'
-          ? RECITERS[Math.floor(Math.random() * RECITERS.length)]
-          : (RECITERS.find(r => r.id === chosenId) || RECITERS[0]);
-
+      const chosenReciter = chosenId === 'auto' ? RECITERS[Math.floor(Math.random() * RECITERS.length)] : (RECITERS.find(r => r.id === chosenId) || RECITERS[0]);
       item.reciterName = chosenReciter.name;
       item._reciter = chosenReciter;
-      if (item._clip) {
-        item.audioCandidates = buildQuranAudioCandidates(item._clip, chosenReciter);
-      }
-
+      if (item._clip) item.audioCandidates = buildQuranAudioCandidates(item._clip, chosenReciter);
       const labelEl = card.querySelector('.reciter-label');
       if (labelEl) labelEl.textContent = item.reciterName;
-
-      if (activeCard === card) {
-        playReelAudio(item, card);
-      }
+      if (activeCard === card) playReelAudio(item, card);
       showToast(`تم اختيار: ${item.reciterName}`);
     });
   }
@@ -966,35 +837,24 @@ async function createReelCard(tab) {
   card.addEventListener('click', (e) => {
     if (e.target.closest('.side-actions, .reciter-select')) return;
     if (item.type === 'wisdom') {
-      if (liveDafCtx) {
-        stopLiveDaf();
-        indicator.textContent = '⏸️';
-      } else {
-        startLiveDaf(item.dafPattern || DAF_PATTERNS[0]);
-        indicator.textContent = '🥁';
-      }
+      if (ambientCtx) { stopAmbientMusic(); indicator.textContent = '⏸️'; }
+      else { startAmbientMusic(); indicator.textContent = '🎵'; }
     } else if (!activeAudio) {
-      playReelAudio(item, card);
-      indicator.textContent = '🔊';
+      playReelAudio(item, card); indicator.textContent = '🔊';
     } else if (activeAudio.paused) {
-      activeAudio.play().catch(() => {});
-      indicator.textContent = '▶️';
+      activeAudio.play().catch(() => {}); indicator.textContent = '▶️';
     } else {
-      activeAudio.pause();
-      indicator.textContent = '⏸️';
+      activeAudio.pause(); indicator.textContent = '⏸️';
     }
     indicator.classList.add('show');
-    setTimeout(() => indicator.classList.remove('show'), 650);
+    setTimeout(() => indicator.classList.remove('show'), 600);
   });
 
   card.querySelector('.btn-share').addEventListener('click', async (e) => {
     e.stopPropagation();
     const res = await generateReelFile(item, theme, videoUrl);
     if (!res) return;
-    pendingShareData = {
-      ...res,
-      shareText: `${item.text}\n\n${item.surahName} — ${item.reciterName}`
-    };
+    pendingShareData = { ...res, shareText: `${item.text}\n\n${item.surahName} — ${item.reciterName}` };
     toastEl.classList.add('hidden');
     shareModal.classList.remove('hidden');
   });
@@ -1004,7 +864,7 @@ async function createReelCard(tab) {
     const res = await generateReelFile(item, theme, videoUrl);
     if (!res) return;
     triggerFileDownload(res.url, res.filename);
-    setTimeout(() => URL.revokeObjectURL(res.url), 6000);
+    setTimeout(() => URL.revokeObjectURL(res.url), 5000);
   });
 
   card.querySelector('.btn-copy').addEventListener('click', async (e) => {
@@ -1022,15 +882,9 @@ const observer = new IntersectionObserver((entries) => {
     const vid = card.querySelector('.bg-video');
     if (entry.isIntersecting) {
       activeCard = card;
-      if (!isRecording) {
-        loadAndPlayVideoElement(card);
-        playReelAudio(card._item, card);
-      }
-
+      if (!isRecording) { loadAndPlayVideoElement(card); playReelAudio(card._item, card); }
       const cards = [...reelsContainer.children];
-      if (cards.indexOf(card) >= cards.length - 2 && !isLoadingMore) {
-        loadMoreReels(2, currentTab);
-      }
+      if (cards.indexOf(card) >= cards.length - 2 && !isLoadingMore) loadMoreReels(2, currentTab);
     } else {
       unloadVideoElement(vid);
     }
@@ -1054,7 +908,6 @@ tabsContainer.addEventListener('click', (e) => {
   if (!btn) return;
   const nextTab = btn.dataset.tab;
   if (nextTab === currentTab || nextTab === 'kids') return;
-
   currentTab = nextTab;
   tabsContainer.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
   stopActiveAudio();
@@ -1063,3 +916,5 @@ tabsContainer.addEventListener('click', (e) => {
   reelsContainer.scrollTop = 0;
   loadMoreReels(3, currentTab);
 });
+
+loadMoreReels(3, currentTab);

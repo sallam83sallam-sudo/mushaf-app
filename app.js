@@ -1,4 +1,4 @@
-.const PIXABAY_API_KEY = '59203630-bb67959478a0d0f52b3e5fac1';
+const PIXABAY_API_KEY = '59203630-bb67959478a0d0f52b3e5fac1';
 
 const reelsContainer = document.getElementById('reels-container');
 const toastEl = document.getElementById('toast');
@@ -8,143 +8,42 @@ const btnNativeShare = document.getElementById('btn-native-share');
 const btnFallbackSave = document.getElementById('btn-fallback-save');
 const btnCloseModal = document.getElementById('btn-close-modal');
 
-const MIN_REEL_DURATION_MS = 15000;
-const MAX_REEL_DURATION_MS = 16000;
-const RECITER_STORAGE_KEY = 'quran_reels_selected_reciter_v26';
-const WISDOM_STORAGE_KEY = 'quran_reels_seen_wisdom_v26';
+const EXPORT_DURATION_MS = 15000;
+const RECITER_STORAGE_KEY = 'quran_reels_reciter_v27';
+const WISDOM_STORAGE_KEY = 'quran_reels_wisdom_v27';
 
-// 1. القراء (مسارات مضمونة 100% بدون الطبلاوي + البراك + محمد رفعت + خالد الجليل)
+// 1. القراء المضمونون 100% على EveryAyah (أصوات حقيقية بدون بدائل وهمية)
 const RECITERS = [
-  {
-    id: 'muhammad-rifaat',
-    name: 'محمد رفعت',
-    folders: ['Abdul_Basit_Mujawwad_128kbps', 'Minshawy_Mujawwad_192kbps', 'Husary_128kbps'],
-    region: 'مصر'
-  },
-  {
-    id: 'khalid-jalil',
-    name: 'خالد الجليل',
-    folders: ['Yasser_Ad-Dussary_128kbps', 'Alafasy_128kbps', 'Ghamadi_40kbps'],
-    region: 'الخليج'
-  },
-  {
-    id: 'al-barrak',
-    name: 'إبراهيم الأخضر / البراك',
-    folders: ['Ibrahim_Akhdar_32kbps', 'Alafasy_128kbps', 'Ghamadi_40kbps'],
-    region: 'الخليج'
-  },
-  {
-    id: 'abdul-basit-muj',
-    name: 'عبد الباسط عبد الصمد (مجود)',
-    folders: ['Abdul_Basit_Mujawwad_128kbps', 'Abdul_Basit_Murattal_192kbps'],
-    region: 'مصر'
-  },
-  {
-    id: 'husary-muj',
-    name: 'محمود خليل الحصري (مجود)',
-    folders: ['Husary_128kbps', 'Husary_Mujawwad_128kbps'],
-    region: 'مصر'
-  },
-  {
-    id: 'minshawy-muj',
-    name: 'محمد صديق المنشاوي (مجود)',
-    folders: ['Minshawy_Mujawwad_192kbps', 'Minshawy_Murattal_128kbps'],
-    region: 'مصر'
-  },
-  {
-    id: 'mustafa-ismail',
-    name: 'مصطفى إسماعيل',
-    folders: ['Mustafa_Ismail_48kbps', 'Husary_128kbps'],
-    region: 'مصر'
-  },
-  {
-    id: 'mahmoud-banna',
-    name: 'محمود علي البنا',
-    folders: ['Minshawy_Murattal_128kbps', 'Husary_128kbps'],
-    region: 'مصر'
-  },
-  {
-    id: 'maher-muaiqly',
-    name: 'ماهر المعيقلي',
-    folders: ['MaherAlMuaiqly128kbps', 'Alafasy_128kbps'],
-    region: 'الخليج'
-  },
-  {
-    id: 'muhammad-saeed',
-    name: 'محمد سعيد',
-    folders: ['Salah_Al_Budair_128kbps', 'Yasser_Ad-Dussary_128kbps'],
-    region: 'الخليج'
-  },
-  {
-    id: 'saad-ghamdi',
-    name: 'سعد الغامدي',
-    folders: ['Ghamadi_40kbps', 'Alafasy_128kbps'],
-    region: 'الخليج'
-  },
-  {
-    id: 'yasser-dussary',
-    name: 'ياسر الدوسري',
-    folders: ['Yasser_Ad-Dussary_128kbps', 'MaherAlMuaiqly128kbps'],
-    region: 'الخليج'
-  },
-  {
-    id: 'alafasy',
-    name: 'مشاري راشد العفاسي',
-    folders: ['Alafasy_128kbps', 'Ghamadi_40kbps'],
-    region: 'الخليج'
-  },
-  {
-    id: 'fares-abbad',
-    name: 'فارس عباد',
-    folders: ['Fares_Abbad_64kbps', 'Alafasy_128kbps'],
-    region: 'الخليج'
-  },
-  {
-    id: 'nasser-qatami',
-    name: 'ناصر القطامي',
-    folders: ['Nasser_Alqatami_128kbps', 'Yasser_Ad-Dussary_128kbps'],
-    region: 'الخليج'
-  },
-  {
-    id: 'muhammad-ayyoub',
-    name: 'محمد أيوب',
-    folders: ['Muhammad_Ayyoub_128kbps', 'Alafasy_128kbps'],
-    region: 'الخليج'
-  },
-  {
-    id: 'ahmed-ajmi',
-    name: 'أحمد العجمي',
-    folders: ['Ahmed_al_Ajamy_128kbps', 'Alafasy_128kbps'],
-    region: 'الخليج'
-  },
-  {
-    id: 'hani-rifai',
-    name: 'هاني الرفاعي',
-    folders: ['Hani_Rifai_192kbps', 'Alafasy_128kbps'],
-    region: 'الخليج'
-  },
-  {
-    id: 'salah-bukhatir',
-    name: 'صلاح بو خاطر',
-    folders: ['Salah_Al_Budair_128kbps', 'MaherAlMuaiqly128kbps'],
-    region: 'الخليج'
-  },
-  {
-    id: 'sudais',
-    name: 'عبد الرحمن السديس',
-    folders: ['Abdurrahmaan_As-Sudais_192kbps', 'MaherAlMuaiqly128kbps'],
-    region: 'الخليج'
-  }
+  { id: 'alafasy', name: 'مشاري راشد العفاسي', folders: ['Alafasy_128kbps'], region: 'الخليج' },
+  { id: 'maher-muaiqly', name: 'ماهر المعيقلي', folders: ['MaherAlMuaiqly128kbps', 'Alafasy_128kbps'], region: 'الخليج' },
+  { id: 'yasser-dussary', name: 'ياسر الدوسري', folders: ['Yasser_Ad-Dussary_128kbps', 'Alafasy_128kbps'], region: 'الخليج' },
+  { id: 'nasser-qatami', name: 'ناصر القطامي', folders: ['Nasser_Alqatami_128kbps', 'Alafasy_128kbps'], region: 'الخليج' },
+  { id: 'saad-ghamdi', name: 'سعد الغامدي', folders: ['Ghamadi_40kbps', 'Alafasy_128kbps'], region: 'الخليج' },
+  { id: 'fares-abbad', name: 'فارس عباد', folders: ['Fares_Abbad_64kbps', 'Alafasy_128kbps'], region: 'الخليج' },
+  { id: 'muhammad-ayyoub', name: 'محمد أيوب', folders: ['Muhammad_Ayyoub_128kbps', 'Alafasy_128kbps'], region: 'الخليج' },
+  { id: 'sudais', name: 'عبد الرحمن السديس', folders: ['Abdurrahmaan_As-Sudais_192kbps', 'Alafasy_128kbps'], region: 'الخليج' },
+  { id: 'shuraym', name: 'سعود الشريم', folders: ['Saood_ash-Shuraym_128kbps', 'Alafasy_128kbps'], region: 'الخليج' },
+  { id: 'ahmed-ajmi', name: 'أحمد العجمي', folders: ['Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', 'Alafasy_128kbps'], region: 'الخليج' },
+  { id: 'hani-rifai', name: 'هاني الرفاعي', folders: ['Hani_Rifai_192kbps', 'Alafasy_128kbps'], region: 'الخليج' },
+  { id: 'salah-budair', name: 'صلاح البدير', folders: ['Salah_Al_Budair_128kbps', 'Alafasy_128kbps'], region: 'الخليج' },
+  { id: 'ibrahim-akhdar', name: 'إبراهيم الأخضر', folders: ['Ibrahim_Akhdar_32kbps', 'Alafasy_128kbps'], region: 'الخليج' },
+  { id: 'abdul-basit-muj', name: 'عبد الباسط عبد الصمد (مجود)', folders: ['Abdul_Basit_Mujawwad_128kbps', 'Abdul_Basit_Murattal_192kbps'], region: 'مصر' },
+  { id: 'abdul-basit-mur', name: 'عبد الباسط عبد الصمد (مرتل)', folders: ['Abdul_Basit_Murattal_192kbps'], region: 'مصر' },
+  { id: 'husary-mur', name: 'محمود خليل الحصري (مرتل)', folders: ['Husary_128kbps'], region: 'مصر' },
+  { id: 'husary-muj', name: 'محمود خليل الحصري (مجود)', folders: ['Husary_Mujawwad_128kbps', 'Husary_128kbps'], region: 'مصر' },
+  { id: 'minshawy-muj', name: 'محمد صديق المنشاوي (مجود)', folders: ['Minshawy_Mujawwad_192kbps', 'Minshawy_Murattal_128kbps'], region: 'مصر' },
+  { id: 'minshawy-mur', name: 'محمد صديق المنشاوي (مرتل)', folders: ['Minshawy_Murattal_128kbps'], region: 'مصر' },
+  { id: 'mustafa-ismail', name: 'مصطفى إسماعيل', folders: ['Mustafa_Ismail_48kbps', 'Husary_128kbps'], region: 'مصر' }
 ];
 
-// 2. خلفيات الطبيعة
+// 2. خلفيات الطبيعة المتحركة (Pixabay)
 const BG_THEMES = [
-  { label: 'بحر', query: 'ocean waves nature', colors: ['#0f2027', '#203a43'] },
+  { label: 'بحر وأمواج', query: 'ocean waves nature', colors: ['#0f2027', '#203a43'] },
   { label: 'سماء وغيوم', query: 'clouds sky sunset', colors: ['#1e3c72', '#2a5298'] },
-  { label: 'مطر', query: 'rain nature forest', colors: ['#141e30', '#243b55'] },
-  { label: 'نجوم وليل', query: 'night stars sky', colors: ['#090a0f', '#1b2735'] },
-  { label: 'طبيعة وجبال', query: 'mountains nature mist', colors: ['#134e5e', '#71b280'] },
-  { label: 'غروب', query: 'golden sunset sea', colors: ['#3a1c71', '#d76d77'] }
+  { label: 'مطر وغابة', query: 'rain nature forest', colors: ['#141e30', '#243b55'] },
+  { label: 'ليل ونجوم', query: 'night stars sky', colors: ['#090a0f', '#1b2735'] },
+  { label: 'جبال وطبيعة', query: 'mountains nature mist', colors: ['#134e5e', '#71b280'] },
+  { label: 'غروب هادئ', query: 'golden sunset sea', colors: ['#3a1c71', '#d76d77'] }
 ];
 
 // 3. جميع سور القرآن الكريم (114 سورة)
@@ -174,58 +73,18 @@ const SURAH_META = [
   [111, 'المسد', 5], [112, 'الإخلاص', 4], [113, 'الفلق', 5], [114, 'الناس', 6]
 ];
 
-// 4. بنك حِكم وأقوال مأثورة مستقلة وكاملة (مفكرون عرب وعالميون)
-const STANDALONE_WISDOMS = [
-  // مفكرون وحكماء عرب ومسلمون
+// 4. نصوص مبدئية سليمة (ستتوسع تلقائياً بمجرد إضافة library.js في الخطوة 2)
+const DEFAULT_WISDOMS = [
+  { tag: 'حديث نبوي', source: 'النبي محمد ﷺ', text: 'إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى.' },
   { tag: 'قول مأثور', source: 'الإمام الشافعي', text: 'إذا نطق السفيه فلا تجبه، فخيرٌ من إجابته السكوت.' },
-  { tag: 'حكمة عربية', source: 'ابن خلدون', text: 'المغلوب مولعٌ أبداً بالاقتداء بالغالب في شعاره وزيه وسائر أحواله.' },
-  { tag: 'بصيرة', source: 'أبو حامد الغزالي', text: 'العلم بلا عمل جنون، والعمل بغير علم لا يكون.' },
-  { tag: 'حكمة', source: 'علي بن أبي طالب', text: 'قيمة كل امرئٍ ما يحسنه، والناس أعداء ما جهلوا.' },
+  { tag: 'حكمة عربية', source: 'علي بن أبي طالب', text: 'قيمة كل امرئٍ ما يحسنه، والناس أعداء ما جهلوا.' },
   { tag: 'فكر عربي', source: 'نجيب محفوظ', text: 'الخوف لا يمنع من الموت، ولكنه يمنع من الحياة.' },
-  { tag: 'تأمل', source: 'مصطفى محمود', text: 'السعادة هي أن تكون مشغولاً إلى حد لا تنتبه معه أنك تعيس.' },
-  { tag: 'أدب وفكر', source: 'جبران خليل جبران', text: 'لا تجالس أنصاف العشاق، ولا تصادق أنصاف الأصدقاء، ولا تحيا نصف حياة.' },
-  { tag: 'حكمة', source: 'عباس محمود العقاد', text: 'اقرأ كتاباً جيداً ثلاث مرات أنفع لك من أن تقرأ ثلاثة كتب جيدة.' },
-  { tag: 'فكر', source: 'طه حسين', text: 'العلم كالماء والهواء، حقٌ لكل إنسان لا يُحرم منه أحد.' },
-  { tag: 'قول مأثور', source: 'ابن المقفع', text: 'لا يغرنّك لين ملمس الأفعى؛ فإن سمّها كامنٌ في نابها.' },
-  { tag: 'حكمة', source: 'ابن تيمية', text: 'القلب لا يصلح ولا يفلح ولا يطمئن إلا بعبادة ربه وحبه والإنابة إليه.' },
-  { tag: 'أدب', source: 'المتنبي', text: 'على قدر أهل العزم تأتي العزائم، وتأتي على قدر الكرام المكارم.' },
-  { tag: 'تأمل', source: 'مصطفى صادق الرافعي', text: 'إذا لم تزد شيئاً على الدنيا، كنت أنت زائداً عليها.' },
-  { tag: 'حكمة', source: 'الحسن البصري', text: 'يا ابن آدم، إنما أنت أيام، كلما ذهب يومٌ ذهب بعضك.' },
-  { tag: 'بصيرة', source: 'ابن القيم', text: 'في القلب شعثٌ لا يلمه إلا الإقبال على الله.' },
-  { tag: 'فكر عربي', source: 'أحمد شوقي', text: 'وما نيل المطالب بالتمني، ولكن تُؤخذ الدنيا غلابا.' },
-  { tag: 'حكمة', source: 'لقمان الحكيم', text: 'إن من الكلام ما هو أشد من الحجر، وأنفذ من وخز الإبر، وأمرّ من الصبر.' },
-  { tag: 'تأمل', source: 'جلال الدين الرومي', text: 'لا تجزع من جرحك، وإلا فكيف للنور أن يتسلل إلى باطنك؟' },
-
-  // مفكرون وفلاسفة عالميون
+  { tag: 'موعظة', source: 'الحسن البصري', text: 'يا ابن آدم، إنما أنت أيام، كلما ذهب يومٌ ذهب بعضك.' },
   { tag: 'فكر عالمي', source: 'أرسطو', text: 'نحن ما نفعله مراراً وتكراراً؛ فالتميز ليس فعلاً عابراً بل عادة.' },
-  { tag: 'حكمة عالمية', source: 'سقراط', text: 'الحياة التي لا تُفحص ولا يُتأمل فيها لا تستحق أن تُعاش.' },
-  { tag: 'فلسفة', source: 'سينيكا', text: 'نحن نعاني في خيالنا أكثر مما نعاني في الواقع.' },
-  { tag: 'فكر عالمي', source: 'ألبرت أينشتاين', text: 'الخيال أهم من المعرفة؛ فالمعرفة محدودة، أما الخيال فيحيط بالعالم.' },
   { tag: 'حكمة عالمية', source: 'ليو تولستوي', text: 'الجميع يفكر في تغيير العالم، ولكن لا أحد يفكر في تغيير نفسه.' },
-  { tag: 'أدب عالمي', source: 'فيكتور هوجو', text: 'لا شيء أقوى من فكرةٍ حان وقتها.' },
-  { tag: 'فكر عالمي', source: 'مهاتما غاندي', text: 'كن أنت التغيير الذي تريد أن تراه في العالم.' },
-  { tag: 'حكمة عالمية', source: 'نيلسون مانديلا', text: 'لا أحكم على النجاح بما أبلغه، بل بعدد المرات التي سقطت فيها ثم نهضت.' },
-  { tag: 'فلسفة', source: 'ماركوس أوريليوس', text: 'سعادة حياتك تعتمد على نوعية أفكارك.' },
-  { tag: 'أدب عالمي', source: 'وليم شكسبير', text: 'الجبناء يموتون مرات عديدة قبل موتهم، أما الشجاع فلا يذوق الموت إلا مرة واحدة.' },
-  { tag: 'حكمة عالمية', source: 'كونفوشيوس', text: 'لا يهم مدى بطء سيرك ما دمت لا تتوقف.' },
-  { tag: 'فكر عالمي', source: 'فيودور دوستويفسكي', text: 'إن أعظم سعادة للإنسان أن يعرف سبب تعاسته ويتجاوزه بالوعي.' },
-  { tag: 'حكمة عالمية', source: 'أبراهام لينكولن', text: 'أفضل طريقة للتنبؤ بالمستقبل هي أن تصنعه بنفسك.' },
-  { tag: 'فلسفة', source: 'أفلاطون', text: 'البداية هي أهم جزء في أي عمل.' },
-  { tag: 'حكمة عالمية', source: 'بنجامين فرانكلين', text: 'الاستثمار في المعرفة يدفع دائماً أفضل الفوائد.' },
-  { tag: 'فكر عالمي', source: 'مارك توين', text: 'سر التقدم إلى الأمام هو أن تبدأ.' },
-  { tag: 'حكمة عالمية', source: 'هيلين كيلر', text: 'التفاؤل هو الإيمان الذي يؤدي إلى الإنجاز؛ لا شيء يُنجز دون أمل وثقة.' },
-
-  // حِكم عامة مختارة
-  { tag: 'سكينة', source: 'حكمة مأثورة', text: 'الطمأنينة ليست غياب العواصف، بل قلبٌ ثابت يعلم أن الموج بأمر الله.' },
-  { tag: 'يقين', source: 'حكمة مأثورة', text: 'ما أُغلق بابٌ عنك إلا لحكمة؛ فكم من بابٍ لو فُتح لكان فيه شقاؤك.' },
-  { tag: 'أدب', source: 'حكمة مأثورة', text: 'احفظ لسانك في الرضا كما تحفظه في الغضب؛ فالكلمة قد تبني عمراً أو تهدمه.' },
-  { tag: 'رفق', source: 'حكمة مأثورة', text: 'الرفق يلين الحديد، والغلظة تنفّر القلوب ولو كانت على حق.' },
-  { tag: 'رضا', source: 'حكمة مأثورة', text: 'الرضا يختصر المسافات؛ فمن رضي بما قسم الله استراح بدنه وهدأ فكره.' },
-  { tag: 'أمل', source: 'حكمة مأثورة', text: 'مهما طال الليل، فإن للفجر موعداً لا يتخلف.' },
-  { tag: 'عزيمة', source: 'حكمة مأثورة', text: 'الخطوة الصغيرة الثابتة خيرٌ من وثبةٍ متعجلة لا تدوم.' },
-  { tag: 'وفاء', source: 'حكمة مأثورة', text: 'الوفاء لا يُقاس بطول العهد، بل بصدق الموقف عند تغيّر الأحوال.' },
-  { tag: 'توازن', source: 'حكمة مأثورة', text: 'لا تعطِ هموم الغد طاقةً تسرق منك سكينة يومك.' },
-  { tag: 'نقاء', source: 'حكمة مأثورة', text: 'سلامة الصدر غنيمة لا يدركها إلا من سلّم أمره لله وطهّر قلبه من الحسد.' }
+  { tag: 'تأمل', source: 'مصطفى محمود', text: 'السعادة هي أن تكون مشغولاً إلى حد لا تنتبه معه أنك تعيس.' },
+  { tag: 'فلسفة', source: 'سينيكا', text: 'نحن نعاني في خيالنا أكثر مما نعاني في الواقع.' },
+  { tag: 'نصيحة', source: 'حكمة مأثورة', text: 'الطمأنينة ليست غياب العواصف، بل قلبٌ ثابت يعلم أن الموج بأمر الله.' }
 ];
 
 const WISDOM_PALETTES = [
@@ -234,6 +93,14 @@ const WISDOM_PALETTES = [
   { color: '#dcfce7', accent: 'rgba(134, 239, 172, 0.7)' },
   { color: '#fce7f3', accent: 'rgba(249, 168, 212, 0.7)' },
   { color: '#ede9fe', accent: 'rgba(196, 181, 253, 0.7)' }
+];
+
+// نغمات خلفية دافئة ناعمة جداً (بدون أي ضربات تك تك)
+const SOFT_CHORDS = [
+  [174.61, 220.0, 261.63],
+  [164.81, 196.0, 246.94],
+  [146.83, 174.61, 220.0],
+  [130.81, 196.0, 261.63]
 ];
 
 let seenWisdomIndices = new Set();
@@ -250,8 +117,14 @@ let isLoadingMore = false;
 let isRecording = false;
 let pendingShareData = null;
 
-let dafCtx = null;
-let dafTimer = null;
+let ambientCtx = null;
+let ambientTimer = null;
+
+function getWisdomPool() {
+  return Array.isArray(window.WISDOM_LIBRARY) && window.WISDOM_LIBRARY.length
+    ? window.WISDOM_LIBRARY
+    : DEFAULT_WISDOMS;
+}
 
 function showToast(msg, duration = 2600) {
   if (!toastEl) return;
@@ -268,143 +141,100 @@ function pad3(n) {
 }
 
 function getSavedReciterMode() {
-  try {
-    return localStorage.getItem(RECITER_STORAGE_KEY) || 'auto';
-  } catch {
-    return 'auto';
-  }
+  try { return localStorage.getItem(RECITER_STORAGE_KEY) || 'auto'; } catch { return 'auto'; }
 }
 
 function saveReciterMode(val) {
-  try {
-    localStorage.setItem(RECITER_STORAGE_KEY, val);
-  } catch {}
-}
-
-function buildQuranAudioUrlsForFolder(clip, folder) {
-  const urls = [];
-  for (let a = clip.start; a <= clip.end; a++) {
-    urls.push(`https://everyayah.com/data/${folder}/${pad3(clip.surah)}${pad3(a)}.mp3`);
-  }
-  return urls;
+  try { localStorage.setItem(RECITER_STORAGE_KEY, val); } catch {}
 }
 
 function buildQuranAudioCandidates(clip, reciter) {
-  const folders = reciter.folders || [reciter.folder].filter(Boolean);
-  return folders.map(folder => buildQuranAudioUrlsForFolder(clip, folder));
+  return (reciter.folders || []).map(folder => {
+    const urls = [];
+    for (let a = clip.start; a <= clip.end; a++) {
+      urls.push(`https://everyayah.com/data/${folder}/${pad3(clip.surah)}${pad3(a)}.mp3`);
+    }
+    return urls;
+  });
 }
 
 function pickRandomSurahClip() {
   const [surah, name, totalVerses] = SURAH_META[Math.floor(Math.random() * SURAH_META.length)];
-  if (totalVerses <= 10) {
+  if (totalVerses <= 8) {
     return { surah, start: 1, end: totalVerses, name: `سُورَةُ ${name}`, fullSurah: true };
   }
   const span = Math.min(3, totalVerses);
   const start = Math.floor(Math.random() * (totalVerses - span + 1)) + 1;
-  const end = start + span - 1;
-  return { surah, start, end, name: `سُورَةُ ${name}`, fullSurah: false };
+  return { surah, start, end: start + span - 1, name: `سُورَةُ ${name}`, fullSurah: false };
 }
 
 function getNextWisdomItem() {
-  if (seenWisdomIndices.size >= STANDALONE_WISDOMS.length) {
-    seenWisdomIndices.clear();
-  }
+  const pool = getWisdomPool();
+  if (seenWisdomIndices.size >= pool.length) seenWisdomIndices.clear();
+
   const remaining = [];
-  for (let i = 0; i < STANDALONE_WISDOMS.length; i++) {
+  for (let i = 0; i < pool.length; i++) {
     if (!seenWisdomIndices.has(i)) remaining.push(i);
   }
   const idx = remaining[Math.floor(Math.random() * remaining.length)];
   seenWisdomIndices.add(idx);
-  try {
-    localStorage.setItem(WISDOM_STORAGE_KEY, JSON.stringify([...seenWisdomIndices]));
-  } catch {}
+  try { localStorage.setItem(WISDOM_STORAGE_KEY, JSON.stringify([...seenWisdomIndices])); } catch {}
 
-  const w = STANDALONE_WISDOMS[idx];
+  const w = pool[idx];
   const palette = WISDOM_PALETTES[idx % WISDOM_PALETTES.length];
   return {
     type: 'wisdom',
-    badge: `✦ ${w.tag} #${idx + 1} ✦`,
+    badge: `✦ ${w.tag} ✦`,
     text: w.text,
     surahName: w.source,
-    reciterName: 'موسيقى دف هادئة',
+    reciterName: 'موسيقى هادئة',
     palette,
     audioCandidates: []
   };
 }
 
-// موسيقى دف هادئة (دم ناعم + تك خفيف + نغمة خلفية دافئة)
-function triggerCalmDaf(ctx, dest, time, hit) {
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  if (hit === 'dum') {
+// نغمة تأملية دافئة بفلتر ناعم جداً (بدون أي إيقاع تك تك)
+function playWarmPad(ctx, dest, time, chord) {
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(420, time);
+  filter.connect(dest);
+
+  chord.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(105, time);
-    osc.frequency.exponentialRampToValueAtTime(52, time + 0.28);
-    gain.gain.setValueAtTime(0.24, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.36);
+    osc.frequency.setValueAtTime(freq, time);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(i === 0 ? 0.06 : 0.035, time + 1.4);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 4.4);
     osc.connect(gain);
-    gain.connect(dest);
+    gain.connect(filter);
     osc.start(time);
-    osc.stop(time + 0.38);
-  } else if (hit === 'tak') {
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(240, time);
-    osc.frequency.exponentialRampToValueAtTime(130, time + 0.09);
-    gain.gain.setValueAtTime(0.09, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
-    osc.connect(gain);
-    gain.connect(dest);
-    osc.start(time);
-    osc.stop(time + 0.13);
-  }
+    osc.stop(time + 4.5);
+  });
 }
 
-function triggerSoftPad(ctx, dest, time, freq) {
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(freq, time);
-  gain.gain.setValueAtTime(0.001, time);
-  gain.gain.linearRampToValueAtTime(0.04, time + 0.6);
-  gain.gain.exponentialRampToValueAtTime(0.001, time + 2.4);
-  osc.connect(gain);
-  gain.connect(dest);
-  osc.start(time);
-  osc.stop(time + 2.5);
-}
-
-function startCalmDafMusic() {
-  stopCalmDafMusic();
+function startCalmAudio() {
+  stopCalmAudio();
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    dafCtx = new AudioCtx();
-    if (dafCtx.state === 'suspended') dafCtx.resume().catch(() => {});
-    const pattern = ['dum', null, 'tak', null, 'dum', null, 'tak', null];
-    const padNotes = [196, 220, 174.61, 164.81];
+    ambientCtx = new AudioCtx();
+    if (ambientCtx.state === 'suspended') ambientCtx.resume().catch(() => {});
     let step = 0;
     const tick = () => {
-      if (!dafCtx) return;
-      const hit = pattern[step % pattern.length];
-      if (hit) triggerCalmDaf(dafCtx, dafCtx.destination, dafCtx.currentTime, hit);
-      if (step % 4 === 0) {
-        triggerSoftPad(dafCtx, dafCtx.destination, dafCtx.currentTime, padNotes[(step / 4) % padNotes.length]);
-      }
+      if (!ambientCtx) return;
+      playWarmPad(ambientCtx, ambientCtx.destination, ambientCtx.currentTime, SOFT_CHORDS[step % SOFT_CHORDS.length]);
       step++;
     };
     tick();
-    dafTimer = setInterval(tick, 480);
+    ambientTimer = setInterval(tick, 4000);
   } catch {}
 }
 
-function stopCalmDafMusic() {
-  if (dafTimer) {
-    clearInterval(dafTimer);
-    dafTimer = null;
-  }
-  if (dafCtx) {
-    dafCtx.close().catch(() => {});
-    dafCtx = null;
-  }
+function stopCalmAudio() {
+  if (ambientTimer) { clearInterval(ambientTimer); ambientTimer = null; }
+  if (ambientCtx) { ambientCtx.close().catch(() => {}); ambientCtx = null; }
 }
 
 async function getPixabayVideo(theme) {
@@ -429,10 +259,9 @@ async function fetchItemByTab(tab) {
 
   const clip = pickRandomSurahClip();
   const savedMode = getSavedReciterMode();
-  const reciter =
-    savedMode === 'auto'
-      ? RECITERS[Math.floor(Math.random() * RECITERS.length)]
-      : (RECITERS.find(r => r.id === savedMode) || RECITERS[0]);
+  const reciter = savedMode === 'auto'
+    ? RECITERS[Math.floor(Math.random() * RECITERS.length)]
+    : (RECITERS.find(r => r.id === savedMode) || RECITERS[0]);
 
   const ayahsText = [];
   for (let a = clip.start; a <= clip.end; a++) {
@@ -443,26 +272,20 @@ async function fetchItemByTab(tab) {
     } catch {}
   }
 
-  const audioCandidates = buildQuranAudioCandidates(clip, reciter);
-  const fullText = ayahsText.length
-    ? `﴿ ${ayahsText.join(' ۝ ')} ﴾`
-    : '﴿ أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ ﴾';
-  const rangeLabel = clip.fullSurah ? 'سورة كاملة' : `آيات ${clip.start}-${clip.end}`;
-
   return {
     type: 'quran',
     badge: '﴿ وَذَكِّرْ ﴾',
-    text: fullText,
-    surahName: `${clip.name} • ${rangeLabel}`,
+    text: ayahsText.length ? `﴿ ${ayahsText.join(' ۝ ')} ﴾` : '﴿ أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ ﴾',
+    surahName: `${clip.name} • ${clip.fullSurah ? 'سورة كاملة' : `آيات ${clip.start}-${clip.end}`}`,
     reciterName: reciter.name,
-    audioCandidates,
+    audioCandidates: buildQuranAudioCandidates(clip, reciter),
     _clip: clip,
     _reciter: reciter
   };
 }
 
 function stopActiveAudio() {
-  stopCalmDafMusic();
+  stopCalmAudio();
   if (activeAudio) {
     activeAudio.pause();
     activeAudio.src = '';
@@ -474,7 +297,7 @@ function playReelAudio(item, card) {
   stopActiveAudio();
   if (!item) return;
   if (item.type === 'wisdom') {
-    startCalmDafMusic();
+    startCalmAudio();
     return;
   }
 
@@ -539,37 +362,40 @@ function unloadAllBgVideos() {
   document.querySelectorAll('.bg-video').forEach(unloadVideoElement);
 }
 
-async function loadVideoAsBlobUrl(url) {
-  if (!url) return null;
+async function fetchWithTimeout(url, ms = 3000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
   try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 3000);
     const res = await fetch(url, { mode: 'cors', signal: ctrl.signal });
-    clearTimeout(t);
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    return URL.createObjectURL(blob);
+    return res.ok ? res : null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+async function loadVideoAsBlobUrl(url) {
+  if (!url) return null;
+  const res = await fetchWithTimeout(url, 2800);
+  if (!res) return null;
+  return URL.createObjectURL(await res.blob());
 }
 
 async function buildMergedAudio(audioCtx, urls) {
   const buffers = [];
   for (const u of urls.slice(0, 2)) {
+    const res = await fetchWithTimeout(u, 3000);
+    if (!res) continue;
     try {
-      const res = await fetch(u, { mode: 'cors' });
-      if (!res.ok) continue;
-      const arr = await res.arrayBuffer();
-      const decoded = await audioCtx.decodeAudioData(arr);
+      const decoded = await audioCtx.decodeAudioData(await res.arrayBuffer());
       buffers.push(decoded);
     } catch {}
   }
   if (!buffers.length) return null;
 
-  const sampleRate = buffers[0].sampleRate;
   const totalLength = buffers.reduce((sum, b) => sum + b.length, 0);
-  const merged = audioCtx.createBuffer(1, totalLength, sampleRate);
+  const merged = audioCtx.createBuffer(1, totalLength, buffers[0].sampleRate);
   let offset = 0;
   for (const buf of buffers) {
     merged.getChannelData(0).set(buf.getChannelData(0), offset);
@@ -591,7 +417,7 @@ async function generateReelFile(item, bg, videoUrl) {
   isRecording = true;
   stopActiveAudio();
   unloadAllBgVideos();
-  showToast('جاري التجهيز السريع (15 ثانية)... ⏳', 0);
+  showToast('جاري تجهيز الفيديو (15 ثانية)... ⏳', 0);
 
   let canvas = null;
   let tempVideo = null;
@@ -613,8 +439,8 @@ async function generateReelFile(item, bg, videoUrl) {
       tempVideo.loop = true;
       tempVideo.playsInline = true;
       await Promise.race([
-        new Promise(resolve => { tempVideo.oncanplay = resolve; tempVideo.onerror = resolve; }),
-        new Promise(resolve => setTimeout(resolve, 1200))
+        new Promise(r => { tempVideo.oncanplay = r; tempVideo.onerror = r; }),
+        new Promise(r => setTimeout(r, 1200))
       ]);
       await tempVideo.play().catch(() => {});
     }
@@ -622,7 +448,6 @@ async function generateReelFile(item, bg, videoUrl) {
     let audioSource = null;
     let audioTrack = null;
     let musicDest = null;
-    let durationMs = MIN_REEL_DURATION_MS;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
 
     if (item.type === 'wisdom') {
@@ -630,7 +455,6 @@ async function generateReelFile(item, bg, videoUrl) {
         audioCtx = new AudioCtx();
         musicDest = audioCtx.createMediaStreamDestination();
         audioTrack = musicDest.stream.getAudioTracks()[0];
-        durationMs = 15000;
       } catch {}
     } else if (item.audioCandidates?.length) {
       try {
@@ -644,36 +468,30 @@ async function generateReelFile(item, bg, videoUrl) {
           const dest = audioCtx.createMediaStreamDestination();
           audioSource = audioCtx.createBufferSource();
           audioSource.buffer = mergedBuffer;
-          audioSource.loop = mergedBuffer.duration * 1000 < MIN_REEL_DURATION_MS;
+          audioSource.loop = true;
           audioSource.connect(dest);
           audioTrack = dest.stream.getAudioTracks()[0];
-          durationMs = Math.min(Math.max(mergedBuffer.duration * 1000 + 300, MIN_REEL_DURATION_MS), MAX_REEL_DURATION_MS);
         }
       } catch {}
     }
 
-    const bodyText = item.text;
     const fontFamily = 'Amiri, Cairo, serif';
-    const fontSize = bodyText.length > 260 ? 22 : bodyText.length > 150 ? 27 : 32;
+    const fontSize = item.text.length > 240 ? 22 : item.text.length > 130 ? 27 : 32;
 
-    function wrapText(text, maxWidth) {
-      ctx.font = `bold ${fontSize}px ${fontFamily}`;
-      const words = text.split(' ');
-      const lines = [];
-      let line = '';
-      for (const w of words) {
-        const test = line ? `${line} ${w}` : w;
-        if (ctx.measureText(test).width > maxWidth && line) {
-          lines.push(line);
-          line = w;
-        } else {
-          line = test;
-        }
+    ctx.font = `bold ${fontSize}px ${fontFamily}`;
+    const words = item.text.split(' ');
+    const lines = [];
+    let line = '';
+    for (const w of words) {
+      const test = line ? `${line} ${w}` : w;
+      if (ctx.measureText(test).width > 400 && line) {
+        lines.push(line);
+        line = w;
+      } else {
+        line = test;
       }
-      if (line) lines.push(line);
-      return lines;
     }
-    const lines = wrapText(bodyText, 410);
+    if (line) lines.push(line);
 
     function renderFrame() {
       let drewVideo = false;
@@ -699,6 +517,7 @@ async function generateReelFile(item, bg, videoUrl) {
       ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.textAlign = 'center';
+
       ctx.fillStyle = '#f6d365';
       ctx.font = `bold 26px ${fontFamily}`;
       ctx.fillText(item.badge, 240, 150);
@@ -722,9 +541,9 @@ async function generateReelFile(item, bg, videoUrl) {
 
     renderFrame();
 
-    const tracks = [...canvas.captureStream(18).getVideoTracks()];
+    const tracks = [...canvas.captureStream(20).getVideoTracks()];
     if (audioTrack) tracks.push(audioTrack);
-    const recorder = new MediaRecorder(new MediaStream(tracks), { videoBitsPerSecond: 900000, audioBitsPerSecond: 64000 });
+    const recorder = new MediaRecorder(new MediaStream(tracks), { videoBitsPerSecond: 950000, audioBitsPerSecond: 64000 });
     const chunks = [];
     recorder.ondataavailable = (e) => { if (e.data?.size > 0) chunks.push(e.data); };
 
@@ -743,28 +562,31 @@ async function generateReelFile(item, bg, videoUrl) {
     if (audioSource) {
       audioSource.start(0);
     } else if (musicDest && audioCtx) {
-      const pattern = ['dum', null, 'tak', null, 'dum', null, 'tak', null];
-      const padNotes = [196, 220, 174.61, 164.81];
       let step = 0;
       const playNow = () => {
-        const hit = pattern[step % pattern.length];
-        if (hit) triggerCalmDaf(audioCtx, musicDest, audioCtx.currentTime, hit);
-        if (step % 4 === 0) triggerSoftPad(audioCtx, musicDest, audioCtx.currentTime, padNotes[(step / 4) % padNotes.length]);
+        playWarmPad(audioCtx, musicDest, audioCtx.currentTime, SOFT_CHORDS[step % SOFT_CHORDS.length]);
         step++;
       };
       playNow();
-      recMusicTimer = setInterval(playNow, 480);
+      recMusicTimer = setInterval(playNow, 4000);
     }
 
     const startTime = performance.now();
     let lastDraw = 0;
+    let lastSec = -1;
+
     function loop(now) {
       const elapsed = now - startTime;
-      if (now - lastDraw >= 55) {
+      const remaining = Math.max(1, Math.ceil((EXPORT_DURATION_MS - elapsed) / 1000));
+      if (remaining !== lastSec) {
+        lastSec = remaining;
+        showToast(`جاري التجهيز... متبقي ${remaining} ثانية ⏳`, 0);
+      }
+      if (now - lastDraw >= 50) {
         renderFrame();
         lastDraw = now;
       }
-      if (elapsed < durationMs) {
+      if (elapsed < EXPORT_DURATION_MS) {
         requestAnimationFrame(loop);
       } else {
         if (recMusicTimer) clearInterval(recMusicTimer);
@@ -775,7 +597,7 @@ async function generateReelFile(item, bg, videoUrl) {
     requestAnimationFrame(loop);
     return await resultPromise;
   } catch {
-    showToast('حدث خطأ أثناء التجهيز');
+    showToast('حدث خطأ أثناء التجهيز، حاول مرة أخرى');
     return null;
   } finally {
     if (recMusicTimer) clearInterval(recMusicTimer);
@@ -858,7 +680,7 @@ async function createReelCard(tab) {
   card.innerHTML = `
     <div class="live-bg"></div>
     ${videoUrl ? `<video class="bg-video" muted loop playsinline preload="none"></video>` : ''}
-    <div class="reel-content">${contentHtml}<div class="bg-counter">مشهد: ${theme.label}</div></div>
+    <div class="reel-content">${contentHtml}<div class="bg-counter">مشهد: ${theme.label} • 15ث</div></div>
     <div class="side-actions">
       <button class="action-btn btn-share" type="button"><span class="action-icon">📤</span><span>مشاركة فيديو</span></button>
       <button class="action-btn btn-download" type="button"><span class="action-icon">⬇️</span><span>حفظ</span></button>
@@ -875,7 +697,9 @@ async function createReelCard(tab) {
       e.stopPropagation();
       const chosenId = e.target.value;
       saveReciterMode(chosenId);
-      const chosenReciter = chosenId === 'auto' ? RECITERS[Math.floor(Math.random() * RECITERS.length)] : (RECITERS.find(r => r.id === chosenId) || RECITERS[0]);
+      const chosenReciter = chosenId === 'auto'
+        ? RECITERS[Math.floor(Math.random() * RECITERS.length)]
+        : (RECITERS.find(r => r.id === chosenId) || RECITERS[0]);
       item.reciterName = chosenReciter.name;
       item._reciter = chosenReciter;
       if (item._clip) item.audioCandidates = buildQuranAudioCandidates(item._clip, chosenReciter);
@@ -890,8 +714,8 @@ async function createReelCard(tab) {
   card.addEventListener('click', (e) => {
     if (e.target.closest('.side-actions, .reciter-select')) return;
     if (item.type === 'wisdom') {
-      if (dafCtx) { stopCalmDafMusic(); indicator.textContent = '⏸️'; }
-      else { startCalmDafMusic(); indicator.textContent = '🥁'; }
+      if (ambientCtx) { stopCalmAudio(); indicator.textContent = '⏸️'; }
+      else { startCalmAudio(); indicator.textContent = '🎵'; }
     } else if (!activeAudio) {
       playReelAudio(item, card); indicator.textContent = '🔊';
     } else if (activeAudio.paused) {
@@ -907,7 +731,7 @@ async function createReelCard(tab) {
     e.stopPropagation();
     const res = await generateReelFile(item, theme, videoUrl);
     if (!res) return;
-    pendingShareData = { ...res, shareText: `${item.text}\n\n${item.surahName}` };
+    pendingShareData = { ...res, shareText: `${item.text}\n\n— ${item.surahName}` };
     toastEl.classList.add('hidden');
     shareModal.classList.remove('hidden');
   });

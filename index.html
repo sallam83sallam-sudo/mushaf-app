@@ -3,122 +3,96 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>استوديو سَلَامْ — ريلز القرآن والحِكم والبوستات</title>
+  <meta name="theme-color" content="#185c3f" />
+  <title>مصحف الحفظ والتسميع</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=32" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=38" />
 </head>
-<body>
-  <header class="app-header">
-    <div class="brand">✨ استوديو سَلَامْ</div>
-    <nav id="category-tabs" class="tabs" aria-label="أقسام الاستوديو">
-      <button class="tab-btn active" data-tab="quran" type="button">📖 آيات</button>
-      <button class="tab-btn" data-tab="wisdom" type="button">💡 حِكم</button>
-      <button class="tab-btn" data-tab="posts" type="button">🖼️ بوستات</button>
-    </nav>
-    <div id="duration-bar" class="duration-bar" aria-label="مدة الفيديو">
-      <button class="dur-btn active" data-sec="15" type="button">15ث</button>
-      <button class="dur-btn" data-sec="30" type="button">30ث</button>
-      <button class="dur-btn" data-sec="45" type="button">45ث</button>
-      <button class="dur-btn" data-sec="60" type="button">60ث</button>
+<body class="theme-paper">
+  <header class="top-bar">
+    <div class="brand-group">
+      <button id="menu-toggle" class="icon-btn" type="button" aria-label="القائمة">☰</button>
+      <div class="surah-meta">
+        <h1 id="surah-title">سورة الفاتحة</h1>
+        <span id="juz-label">الجزء 1</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="save-bookmark-btn" class="chip-btn" type="button">حفظ علامة</button>
+      <button id="bookmark-go-btn" class="chip-btn" type="button">العلامة</button>
+      <span id="bookmark-badge" class="badge">1</span>
     </div>
   </header>
 
-  <main id="reels-container" class="reels-container"></main>
-
-  <section id="posts-studio" class="posts-studio hidden">
-    <div id="post-theme-bar" class="post-theme-bar">
-      <button class="theme-pill active" data-theme="salam" type="button">✨ سَلَامْ</button>
-      <button class="theme-pill" data-theme="ramadan-night" type="button">🌙 ليالي رمضان</button>
-      <button class="theme-pill" data-theme="ramadan-day" type="button">☀️ نهار رمضان</button>
-      <button class="theme-pill" data-theme="culture" type="button">💡 ثقافة</button>
+  <aside id="side-drawer" class="side-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <strong>فهرس السور</strong>
+      <button id="close-drawer" class="icon-btn" type="button" aria-label="إغلاق">✕</button>
     </div>
+    <input id="surah-search" class="drawer-search" type="search" placeholder="ابحث عن سورة..." />
+    <div id="surah-list" class="surah-list"></div>
+  </aside>
+  <div id="drawer-backdrop" class="drawer-backdrop"></div>
 
-    <div class="post-stage-wrap">
-      <canvas id="post-canvas" width="1080" height="1440"></canvas>
-      <div id="post-counter" class="post-counter">1 / 1 • بوست</div>
+  <main class="main-content">
+    <section class="toolbar">
+      <button id="hifz-toggle" class="tool-btn" type="button">🎤 تسميع غيبي</button>
+      <button id="tajweed-toggle" class="tool-btn" type="button">🎨 التجويد</button>
+      <button id="font-decrease" class="icon-btn" type="button" aria-label="تصغير الخط">A-</button>
+      <button id="font-increase" class="icon-btn" type="button" aria-label="تكبير الخط">A+</button>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="تغيير المظهر">🌓</button>
+    </section>
+
+    <section class="radio-strip">
+      <button id="radio-toggle" class="radio-btn" type="button">📻 إذاعة القرآن الكريم</button>
+      <audio id="radio-player" preload="none"></audio>
+    </section>
+
+    <section class="tajweed-legend" aria-label="دليل التجويد">
+      <span>• مد لازم (6)</span>
+      <span>• مد متصل (4-5)</span>
+      <span>• مد جائز (2-4-6)</span>
+      <span>• مد طبيعي (2)</span>
+      <span>• غنة وإخفاء</span>
+      <span>• إدغام / لا يُلفظ</span>
+      <span>• تفخيم</span>
+      <span>• قلقلة</span>
+    </section>
+
+    <section id="status-banner" class="status-banner" hidden></section>
+
+    <article id="ayahs-container" class="ayahs-container" aria-live="polite">
+      <div class="loading-state">جاري تحميل السورة...</div>
+    </article>
+
+    <nav class="surah-nav">
+      <button id="prev-surah" class="nav-btn" type="button">السورة السابقة</button>
+      <button id="next-surah" class="nav-btn" type="button">السورة التالية</button>
+    </nav>
+  </main>
+
+  <footer class="player-bar">
+    <button id="play-toggle" class="play-btn" type="button" aria-label="تشغيل أو إيقاف">▶</button>
+    <div class="player-controls">
+      <select id="reciter-select" class="player-select" aria-label="اختيار القارئ"></select>
+      <select id="repeat-select" class="player-select" aria-label="تكرار الآية">
+        <option value="1">آيات 1</option>
+        <option value="2">تكرار 2</option>
+        <option value="3">تكرار 3</option>
+        <option value="5">تكرار 5</option>
+      </select>
+      <button id="loop-mode-btn" class="mini-btn" type="button" title="وضع التكرار">⇄</button>
+      <span id="current-ayah-label" class="ayah-indicator">آية 1</span>
     </div>
+    <audio id="ayah-player" preload="none"></audio>
+  </footer>
 
-    <div class="post-controls">
-      <div class="post-nav-row">
-        <button id="btn-post-prev" type="button">⬅️ السابق</button>
-        <button id="btn-post-random" type="button">🎲 عشوائي</button>
-        <button id="btn-post-next" type="button">التالي ➡️</button>
-      </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-      <label class="field-label">العنوان الرئيسي
-        <input id="inp-post-title" type="text" />
-      </label>
-
-      <div class="boxes-grid">
-        <input id="inp-box-0" type="text" placeholder="السطر 1" />
-        <input id="inp-box-1" type="text" placeholder="السطر 2" />
-        <input id="inp-box-2" type="text" placeholder="السطر 3" />
-        <input id="inp-box-3" type="text" placeholder="السطر 4" />
-      </div>
-
-      <label class="field-label">الكابشن والهاشتاجات
-        <textarea id="inp-post-caption" rows="3"></textarea>
-      </label>
-
-      <div class="audio-studio-box">
-        <div class="audio-status-row">
-          <span id="voice-status-badge">🥁 دف إسلامي تلقائي</span>
-          <button id="btn-clear-voice" class="hidden" type="button">إزالة الصوت</button>
-        </div>
-        <div class="audio-actions-row">
-          <button id="btn-preview-anim" type="button">▶️ معاينة الحركة</button>
-          <button id="btn-rec-voice" type="button">🎤 سجّل بصوتك</button>
-          <label class="file-btn">📁 رفع صوت
-            <input id="post-audio-upload" type="file" accept="audio/*" hidden />
-          </label>
-          <label class="file-btn">🖼️ قالب خارجي
-            <input id="post-template-upload" type="file" accept="image/*" hidden />
-          </label>
-        </div>
-        <label class="mix-check">
-          <input id="chk-mix-daf" type="checkbox" checked />
-          دمج الدف الإسلامي بهدوء مع الصوت المخصص
-        </label>
-      </div>
-
-      <div class="export-row">
-        <button id="btn-post-video-export" type="button">🎬 تصدير فيديو HD</button>
-        <button id="btn-post-download" type="button">⬇️ حفظ صورة</button>
-        <button id="btn-post-share" type="button">📤 مشاركة</button>
-        <button id="btn-post-copy-cap" type="button">📋 نسخ الكابشن</button>
-      </div>
-    </div>
-  </section>
-
-  <div id="share-modal" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <h3>جاهز للمشاركة والحفظ</h3>
-      <p class="share-modal-desc">اختر مشاركة الملف مباشرة أو حفظه على جهازك بضغطة واحدة</p>
-      <div class="modal-actions">
-        <button id="btn-native-share" class="modal-btn primary" type="button">📤 مشاركة</button>
-        <button id="btn-fallback-save" class="modal-btn" type="button">⬇️ حفظ الملف</button>
-        <button id="btn-close-modal" class="modal-btn danger" type="button">إغلاق</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="hooks-modal" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-card hooks-card">
-      <h3>هوكات المقطع والكابشن</h3>
-      <button id="btn-copy-full-caption" class="modal-btn primary full-w" type="button">📋 نسخ الكابشن كامل</button>
-      <div class="hooks-section-title">هوكات البداية (أعلى المقطع)</div>
-      <div id="opening-hooks-list" class="hooks-list"></div>
-      <div class="hooks-section-title">هوكات الختام (أسفل المقطع)</div>
-      <div id="closing-hooks-list" class="hooks-list"></div>
-      <button id="btn-close-hooks" class="modal-btn danger full-w" type="button">إغلاق</button>
-    </div>
-  </div>
-
-  <div id="toast" class="toast hidden"></div>
-  <script src="library.js?v=32"></script>
-  <script src="posts-library.js?v=32"></script>
-  <script src="app.js?v=32"></script>
+  <script src="app.js?v=38"></script>
 </body>
 </html>

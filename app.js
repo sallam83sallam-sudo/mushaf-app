@@ -1,5 +1,5 @@
 const TOTAL_PAGES = 604;
-const DB_KEY = 'mushaf_hifz_tasmee_v19';
+const DB_KEY = 'mushaf_hifz_tasmee_v23';
 const SHEIKHS_WHATSAPP_NUMBER = '201208882667';
 
 // كل قارئ مستقل بمعرفه المباشر دون تحويل فارس عباد إلى صوت قارئ آخر
@@ -360,11 +360,34 @@ function speakArabicText(text) {
   window.speechSynthesis.speak(utter);
 }
 
-function pad3(num) {
+
+
+
+
+
+ function pad3(num) {
   return String(num).padStart(3, '0');
 }
 
-function playAyahWithFallback(globalAyahNum, selectedReciter, surahNum, ayahNum) {
+const AUDIO_CACHE_NAME = 'quran-offline-audio-v1';
+let currentBlobUrl = null;
+const preloadAudio = new Audio();
+preloadAudio.preload = 'auto';
+
+function buildAyahUrl(reciter, s, a) {
+  return `https://everyayah.com/data/${reciter}/${pad3(s || 1)}${pad3(a || 1)}.mp3`;
+}
+
+function preloadNextAyah(globalAyahNum, selectedReciter) {
+  if (!state.allAyahsFlat) return;
+  const next = state.allAyahsFlat.find((x) => x.globalNumber === globalAyahNum + 1);
+  if (!next) return;
+  const nextUrl = buildAyahUrl(selectedReciter, next.surahNumber, next.ayahNumber);
+  preloadAudio.src = nextUrl;
+  preloadAudio.load();
+}
+
+async function playAyahWithFallback(globalAyahNum, selectedReciter, surahNum, ayahNum) {
   let s = surahNum;
   let a = ayahNum;
   if (!s || !a) {
@@ -375,8 +398,28 @@ function playAyahWithFallback(globalAyahNum, selectedReciter, surahNum, ayahNum)
     }
   }
 
-  const fileName = `${pad3(s || 1)}${pad3(a || 1)}.mp3`;
-  audio.src = `https://everyayah.com/data/${selectedReciter}/${fileName}`;
+  const url = buildAyahUrl(selectedReciter, s, a);
+
+  // تحميل مسبق للآية التالية فوراً لمنع السكتة وتقطيع الصوت عند قفل الشاشة
+  preloadNextAyah(globalAyahNum, selectedReciter);
+
+  let finalSrc = url;
+  try {
+    if ('caches' in window) {
+      const cache = await caches.open(AUDIO_CACHE_NAME);
+      const cached = await cache.match(url);
+      if (cached) {
+        const blob = await cached.blob();
+        if (blob && blob.size > 0) {
+          if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+          currentBlobUrl = URL.createObjectURL(blob);
+          finalSrc = currentBlobUrl;
+        }
+      }
+    }
+  } catch (e) {}
+
+  audio.src = finalSrc;
   audio.onerror = () => {
     if (state.isPlaying) {
       playQueueItem(state.queueIdx + 1);
@@ -1300,5 +1343,597 @@ $('mushaf-viewport').addEventListener('touchend', (e) => {
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js?v=19').catch(() => {});
 }
+// خيار التبديل بين خط أميري وخط عثمان طه + تحويل أرقام الآيات للعربية الشرقية تلقائياً
+(function setupUthmanTahaFont() {
+  const toArabicDigits = (str) => str.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const toEnglishDigits = (str) => str.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 
+  function updateAyahNumbers(isUthman) {
+    const container = $('ayahs-container');
+    if (!container) return;
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (isUthman && /[0-9]/.test(node.nodeValue)) {
+        node.nodeValue = toArabicDigits(node.nodeValue);
+      } else if (!isUthman && /[٠-٩]/.test(node.nodeValue)) {
+        node.nodeValue = toEnglishDigits(node.nodeValue);
+      }
+    }
+  }
+
+  function applyFontMode(mode) {
+    const isUthman = mode === 'uthman';
+    document.body.classList.toggle('font-uthman-taha', isUthman);
+    localStorage.setItem('mushaf_font_mode', mode);
+    updateAyahNumbers(isUthman);
+  }
+
+  // مراقبة تغيير الصفحات لتحويل أرقام الآيات تلقائياً في كل صفحة
+  const container = $('ayahs-container');
+  if (container) {
+    new MutationObserver(() => {
+      if (document.body.classList.contains('font-uthman-taha')) {
+        updateAyahNumbers(true);
+      }
+    }).observe(container, { childList: true });
+  }
+
+  // إضافة قائمة اختيار الخط تلقائياً داخل نافذة الإعدادات (⚙)
+  const testBtn = $('test-salawat-btn');
+  if (testBtn && !$('mushaf-font-select')) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'margin: 10px 0; text-align: right;';
+    wrap.innerHTML = `
+      <label for="mushaf-font-select" style="display:block; margin-bottom:5px; font-weight:700; font-size:0.9rem;">🖋️ خط المصحف:</label>
+      <select id="mushaf-font-select" class="creamy-select" style="width:100%;">
+        <option value="amiri">خط أميري الرقمي (الافتراضي)</option>
+        <option value="uthman">خط مصحف المدينة — عثمان طه (أرقام عربية)</option>
+      </select>
+    `;
+    testBtn.parentNode.insertBefore(wrap, testBtn);
+    const selectEl = $('mushaf-font-select');
+    const saved = localStorage.getItem('mushaf_font_mode') || 'amiri';
+    selectEl.value = saved;
+    selectEl.onchange = () => applyFontMode(selectEl.value);
+  }
+
+  // تفعيل الخط المحفوظ عند فتح التطبيق
+  applyFontMode(localStorage.getItem('mushaf_font_mode') || 'amiri');
+})();
+// --- كبسولة الرجوع مع استمرار الشيخ في القراءة وحماية زر الرجوع ---
+(function setupFloatingReturnCapsule() {
+  const style = document.createElement('style');
+  style.textContent = `
+    #playing-return-capsule {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #163326, #1f4b38);
+      color: #fff;
+      border: 1.5px solid #d4af37;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      font-size: 0.85rem;
+      font-weight: 700;
+      max-width: 92vw;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #playing-return-capsule.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    #playing-return-capsule .cap-info {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 44vw;
+      color: #f3e5ab;
+    }
+    #playing-return-capsule button {
+      border: none;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    #cap-return-btn {
+      background: #d4af37;
+      color: #163326;
+    }
+    #cap-toggle-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+  `;
+  document.head.appendChild(style);
+
+  const capsule = document.createElement('div');
+  capsule.id = 'playing-return-capsule';
+  capsule.innerHTML = `
+    <span class="cap-info" id="cap-info-text">🔊 جاري التلاوة...</span>
+    <button id="cap-return-btn" type="button">↩ رجوع</button>
+    <button id="cap-toggle-btn" type="button">⏸</button>
+  `;
+  document.body.appendChild(capsule);
+
+  const capInfo = $('cap-info-text');
+  const capReturnBtn = $('cap-return-btn');
+  const capToggleBtn = $('cap-toggle-btn');
+
+  function isAnyModalOpen() {
+    return ['index-modal', 'jump-modal', 'display-sheet', 'tafsir-modal', 'dua-modal', 'tajweed-detail-modal']
+      .some((id) => $(id) && !$(id).classList.contains('hidden'));
+  }
+
+  function closeAllModals() {
+    ['index-modal', 'jump-modal', 'display-sheet', 'tafsir-modal', 'dua-modal', 'tajweed-detail-modal']
+      .forEach((id) => { if ($(id)) $(id).classList.add('hidden'); });
+  }
+
+  function syncReturnCapsule() {
+    const item = state.queue[state.queueIdx];
+    if (!state.isPlaying || !item) {
+      capsule.classList.remove('show');
+      return;
+    }
+    const sObj = state.surahsList.find((x) => x.number === item.s);
+    const awayFromPlaying = (item.page !== state.currentPage) || isAnyModalOpen();
+    capInfo.textContent = `🔊 ${sObj ? sObj.name : 'القرآن'} (${item.a})`;
+    capToggleBtn.textContent = audio.paused ? '▶' : '⏸';
+    capsule.classList.toggle('show', awayFromPlaying);
+  }
+
+  capReturnBtn.onclick = () => {
+    const item = state.queue[state.queueIdx];
+    closeAllModals();
+    if (item) {
+      if (item.page !== state.currentPage) renderPage(item.page);
+      setTimeout(() => {
+        const activeEl = document.querySelector(`.ayah-span[data-s="${item.s}"][data-a="${item.a}"]`);
+        if (activeEl) {
+          activeEl.classList.add('playing');
+          activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 100);
+    }
+    syncReturnCapsule();
+  };
+
+  capToggleBtn.onclick = () => {
+    if (state.isPlaying) {
+      stopPlayback();
+      syncReturnCapsule();
+    }
+  };
+
+  // تحديث الكبسولة باستمرار عند التنقل أو فتح القوائم
+  setInterval(syncReturnCapsule, 400);
+
+  // منع زر الرجوع في الأندرويد من إغلاق التطبيق أثناء التلاوة
+  history.pushState({ mushafGuard: true }, '');
+  window.addEventListener('popstate', () => {
+    if (isAnyModalOpen()) {
+      closeAllModals();
+      history.pushState({ mushafGuard: true }, '');
+      syncReturnCapsule();
+    } else if (state.isPlaying) {
+      history.pushState({ mushafGuard: true }, '');
+showToast('🔊 التلاوة مستمرة — اضغط زر الشاشة الرئيسية (Home) للخروج مع استمرار الصوت، أو ⏸ للإيقاف');
+      syncReturnCapsule();
+    }
+  });
+})();
+// --- تفعيل كبسولة إشعارات الأندرويد وشاشة القفل بالصورة وأزرار التحكم ---
+function updateMediaSession(item) {
+  if (!('mediaSession' in navigator) || !item) return;
+  const sObj = state.surahsList.find((x) => x.number === item.s);
+  const reciterName = $('reciter-select')?.selectedOptions?.[0]?.textContent || 'تلاوة القرآن الكريم';
+  const icon192 = new URL('icon-192.png', window.location.href).href;
+  const icon512 = new URL('icon-512.png', window.location.href).href;
+
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: `${sObj ? sObj.name : 'المصحف'} — آية ${item.a}`,
+    artist: reciterName,
+    album: 'مصحف الحفظ والتسميع',
+    artwork: [
+      { src: icon192, sizes: '192x192', type: 'image/png' },
+      { src: icon512, sizes: '512x512', type: 'image/png' }
+    ]
+  });
+
+  navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
+
+  navigator.mediaSession.setActionHandler('play', () => {
+    audio.play().then(() => {
+      state.isPlaying = true;
+      $('play-pause-btn').textContent = '⏸';
+      navigator.mediaSession.playbackState = 'playing';
+    }).catch(() => {});
+  });
+  navigator.mediaSession.setActionHandler('pause', () => {
+    stopPlayback();
+  });
+  navigator.mediaSession.setActionHandler('nexttrack', () => {
+    playQueueItem(state.queueIdx + 1);
+  });
+  navigator.mediaSession.setActionHandler('previoustrack', () => {
+    playQueueItem(Math.max(0, state.queueIdx - 1));
+  });
+}
+
+audio.addEventListener('play', () => {
+  const item = state.queue[state.queueIdx];
+  if (item) updateMediaSession(item);
+});
+// --- تبويب الرقية الشرعية (تلقائي بصوت قارئ التطبيق) ---
+(function setupRuqyahTab() {
+  const RUQYAH_SECTIONS = [
+    { title: 'سورة الفاتحة', desc: 'السبع المثاني وأم الكتاب', s: 1, from: 1, to: 7 },
+    { title: 'أوائل سورة البقرة', desc: 'الآيات (1 - 5)', s: 2, from: 1, to: 5 },
+    { title: 'آية الكرسي وما بعدها', desc: 'سورة البقرة (255 - 257)', s: 2, from: 255, to: 257 },
+    { title: 'خواتيم سورة البقرة', desc: 'الآيات (285 - 286)', s: 2, from: 285, to: 286 },
+    { title: 'سورة الإخلاص', desc: 'قُلْ هُوَ اللَّهُ أَحَدٌ', s: 112, from: 1, to: 4 },
+    { title: 'سورة الفلق', desc: 'قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ', s: 113, from: 1, to: 5 },
+    { title: 'سورة الناس', desc: 'قُلْ أَعُوذُ بِرَبِّ النَّاسِ', s: 114, from: 1, to: 6 }
+  ];
+
+  const tjList = $('tajweed-rules-list');
+  const tjPane = tjList ? tjList.closest('.tab-pane') : null;
+  const tabsBar = document.querySelector('.h-tab')?.parentElement;
+  if (!tjPane || !tabsBar || $('ruqyah-tab')) return;
+
+  // 1) إنشاء زر التبويب جنب أحكام التجويد
+  const ruqyahTabBtn = document.createElement('button');
+  ruqyahTabBtn.className = 'h-tab';
+  ruqyahTabBtn.dataset.tab = 'ruqyah-tab';
+  ruqyahTabBtn.textContent = '🛡️ الرقية الشرعية';
+  tabsBar.appendChild(ruqyahTabBtn);
+
+  // 2) إنشاء صفحة محتوى الرقية
+  const ruqyahPane = document.createElement('div');
+  ruqyahPane.id = 'ruqyah-tab';
+  ruqyahPane.className = 'tab-pane hidden';
+  ruqyahPane.innerHTML = `
+    <div class="juz-card" style="text-align:center; margin-bottom:10px;">
+      <div class="juz-title">🛡️ الرقية الشرعية من القرآن الكريم</div>
+      <p style="font-size:0.83rem; margin:6px 0 10px;">تعمل متواصلة بصوت القارئ المختار في التطبيق وتستمر في الخلفية.</p>
+      <button id="play-full-ruqyah-btn" class="creamy-btn primary" style="width:100%; padding:10px; font-size:0.95rem;">
+        ▶ تشغيل الرقية الشرعية كاملة
+      </button>
+    </div>
+    <div id="ruqyah-sections-list">
+      ${RUQYAH_SECTIONS.map((sec, i) => `
+        <div class="list-item" onclick="window._playRuqyahSection(${i})">
+          <div>
+            <strong>${sec.title}</strong>
+            <br><small style="opacity:0.8;">${sec.desc}</small>
+          </div>
+          <span>▶ تشغيل</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  tjPane.parentElement.appendChild(ruqyahPane);
+
+  // تفعيل التبديل عند الضغط على التبويب الجديد
+  ruqyahTabBtn.onclick = () => {
+    document.querySelectorAll('.h-tab').forEach((t) => t.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach((p) => p.classList.add('hidden'));
+    ruqyahTabBtn.classList.add('active');
+    ruqyahPane.classList.remove('hidden');
+  };
+
+  function buildRuqyahQueue(sections) {
+    const q = [];
+    sections.forEach((sec) => {
+      const ayahs = state.allAyahsFlat.filter(
+        (x) => x.surahNumber === sec.s && x.ayahNumber >= sec.from && x.ayahNumber <= sec.to
+      );
+      ayahs.forEach((x) => {
+        q.push({ g: x.globalNumber, s: x.surahNumber, a: x.ayahNumber, page: x.page });
+      });
+    });
+    return q;
+  }
+
+  $('play-full-ruqyah-btn').onclick = () => {
+    const q = buildRuqyahQueue(RUQYAH_SECTIONS);
+    if (!q.length) return;
+    state.currentRepeat = 0;
+    state.queue = q;
+    $('index-modal').classList.add('hidden');
+    playQueueItem(0);
+    showToast('🛡️ جاري تشغيل الرقية الشرعية كاملة...');
+  };
+
+  window._playRuqyahSection = (idx) => {
+    const sec = RUQYAH_SECTIONS[idx];
+    if (!sec) return;
+    const q = buildRuqyahQueue([sec]);
+    if (!q.length) return;
+    state.currentRepeat = 0;
+    state.queue = q;
+    $('index-modal').classList.add('hidden');
+    playQueueItem(0);
+    showToast(`🛡️ جاري تشغيل: ${sec.title}`);
+  };
+})();
 initData();
+
+/* === نظام تحميل الشيوخ بدون نت + فلتر المحمّل فقط === */
+(function initOfflineRecitersManager() {
+  const reciterSelect = document.getElementById('reciter-select');
+  if (!reciterSelect || document.getElementById('offline-dl-btn')) return;
+
+  const STORAGE_KEY = 'quran_downloaded_reciters_v1';
+  const allOptions = Array.from(reciterSelect.options).map((o) => ({ value: o.value, text: o.textContent }));
+  let filterDownloadedOnly = false;
+  let cancelDownload = false;
+
+  const getStore = () => {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; }
+  };
+  const saveStore = (data) => localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+
+  // زرار التحميل جنب قائمة القارئ
+  const dlBtn = document.createElement('button');
+  dlBtn.id = 'offline-dl-btn';
+  dlBtn.type = 'button';
+  dlBtn.title = 'تحميل التلاوة بدون نت';
+  dlBtn.textContent = '⬇️';
+  dlBtn.style.cssText = 'padding:6px 10px; border-radius:8px; border:1px solid #c9a86a; background:#233d3b; color:#fff; cursor:pointer; font-size:0.9rem; margin-inline-start:4px;';
+
+  // زرار الفلتر (الكل / المحمّل فقط)
+  const filterBtn = document.createElement('button');
+  filterBtn.id = 'offline-filter-btn';
+  filterBtn.type = 'button';
+  filterBtn.textContent = 'الكل';
+  filterBtn.title = 'إظهار جميع الشيوخ أو المحمّل فقط';
+  filterBtn.style.cssText = 'padding:6px 9px; border-radius:8px; border:1px solid #c9a86a; background:#1b302e; color:#f3e5ab; cursor:pointer; font-size:0.78rem; margin-inline-start:4px;';
+
+  reciterSelect.insertAdjacentElement('afterend', filterBtn);
+  reciterSelect.insertAdjacentElement('afterend', dlBtn);
+
+  function refreshReciterList() {
+    const store = getStore();
+    const currentVal = reciterSelect.value;
+    reciterSelect.innerHTML = '';
+    const list = filterDownloadedOnly
+      ? allOptions.filter((o) => store[o.value] && (store[o.value].full || (store[o.value].surahs || []).length > 0))
+      : allOptions;
+
+    if (list.length === 0) {
+      filterDownloadedOnly = false;
+      filterBtn.textContent = 'الكل';
+      showToast('لا يوجد شيوخ محمّلين بعد');
+      allOptions.forEach((o) => reciterSelect.add(new Option(o.text, o.value)));
+    } else {
+      list.forEach((o) => reciterSelect.add(new Option(o.text, o.value)));
+    }
+    if (Array.from(reciterSelect.options).some((o) => o.value === currentVal)) {
+      reciterSelect.value = currentVal;
+    }
+  }
+
+  filterBtn.onclick = () => {
+    filterDownloadedOnly = !filterDownloadedOnly;
+    filterBtn.textContent = filterDownloadedOnly ? 'المحمّل' : 'الكل';
+    refreshReciterList();
+  };
+
+  // نافذة التحميل
+  const modal = document.createElement('div');
+  modal.id = 'offline-dl-modal';
+  modal.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:99999; align-items:center; justify-content:center; padding:16px;';
+  modal.innerHTML = `
+    <div style="background:#18302e; color:#f5ebd6; border:1px solid #c9a86a; border-radius:14px; padding:18px; width:100%; max-width:340px; text-align:center; font-family:inherit;">
+      <h3 style="margin:0 0 8px; color:#f3e5ab; font-size:1.05rem;">تحميل التلاوة بدون نت</h3>
+      <p id="dl-reciter-name" style="margin:0 0 14px; font-size:0.9rem; opacity:0.9;"></p>
+      <div id="dl-actions" style="display:flex; flex-direction:column; gap:8px;">
+        <button id="dl-surah-btn" type="button" style="padding:10px; border-radius:9px; border:none; background:#2c6e49; color:#fff; font-weight:700; cursor:pointer;">⬇️ تحميل السورة الحالية</button>
+        <button id="dl-full-btn" type="button" style="padding:10px; border-radius:9px; border:none; background:#b08938; color:#fff; font-weight:700; cursor:pointer;">📚 تحميل القرآن كامل (114 سورة)</button>
+        <button id="dl-close-btn" type="button" style="padding:8px; border-radius:9px; border:1px solid #888; background:transparent; color:#ddd; cursor:pointer;">إغلاق</button>
+      </div>
+      <div id="dl-progress-box" style="display:none; margin-top:12px;">
+        <div id="dl-status" style="font-size:0.85rem; margin-bottom:8px;">جاري التحميل...</div>
+        <div style="width:100%; height:10px; background:#0f1f1e; border-radius:6px; overflow:hidden;">
+          <div id="dl-bar" style="width:0%; height:100%; background:#4caf50; transition:width 0.2s;"></div>
+        </div>
+        <button id="dl-cancel-btn" type="button" style="margin-top:10px; padding:6px 14px; border-radius:8px; border:none; background:#b83b3b; color:#fff; cursor:pointer;">إيقاف التحميل</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  async function downloadAyahs(reciter, ayahs, isFull, surahNum) {
+    if (!('caches' in window)) return showToast('المتصفح لا يدعم التخزين بدون نت');
+    cancelDownload = false;
+    document.getElementById('dl-actions').style.display = 'none';
+    document.getElementById('dl-progress-box').style.display = 'block';
+
+    const cache = await caches.open(AUDIO_CACHE_NAME);
+    const total = ayahs.length;
+    let done = 0;
+
+    for (const item of ayahs) {
+      if (cancelDownload) break;
+      const url = buildAyahUrl(reciter, item.surahNumber, item.ayahNumber);
+      try {
+        const exists = await cache.match(url);
+        if (!exists) {
+          const res = await fetch(url);
+          if (res.ok) await cache.put(url, res);
+        }
+      } catch (e) {}
+      done++;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('dl-bar').style.width = pct + '%';
+      document.getElementById('dl-status').textContent = `جاري التحميل: ${done} / ${total} آية (${pct}%)`;
+    }
+
+    if (!cancelDownload) {
+      const store = getStore();
+      if (!store[reciter]) store[reciter] = { surahs: [], full: false };
+      if (isFull) store[reciter].full = true;
+      else if (surahNum && !store[reciter].surahs.includes(surahNum)) store[reciter].surahs.push(surahNum);
+      saveStore(store);
+      showToast('✅ تم التحميل بنجاح للعمل بدون نت');
+    } else {
+      showToast('تم إيقاف التحميل');
+    }
+
+    document.getElementById('dl-actions').style.display = 'flex';
+    document.getElementById('dl-progress-box').style.display = 'none';
+    modal.style.display = 'none';
+  }
+
+  dlBtn.onclick = () => {
+    const reciterText = reciterSelect.options[reciterSelect.selectedIndex]?.textContent || '';
+    document.getElementById('dl-reciter-name').textContent = `القارئ: ${reciterText}`;
+    modal.style.display = 'flex';
+  };
+  document.getElementById('dl-close-btn').onclick = () => (modal.style.display = 'none');
+  document.getElementById('dl-cancel-btn').onclick = () => (cancelDownload = true);
+
+  document.getElementById('dl-surah-btn').onclick = () => {
+    const reciter = reciterSelect.value;
+    const surahSelect = document.getElementById('surah-select');
+    const curSurah = Number((surahSelect && surahSelect.value) || state.currentSurah || 1);
+    const ayahs = (state.allAyahsFlat || []).filter((x) => x.surahNumber === curSurah);
+    if (!ayahs.length) return showToast('انتظر تحميل المصحف أولاً');
+    downloadAyahs(reciter, ayahs, false, curSurah);
+  };
+
+  document.getElementById('dl-full-btn').onclick = () => {
+    const reciter = reciterSelect.value;
+    const ayahs = state.allAyahsFlat || [];
+    if (!ayahs.length) return showToast('انتظر تحميل المصحف أولاً');
+    downloadAyahs(reciter, ayahs, true, null);
+  };
+})();
+
+/* === منع أندرويد من إيقاف الصوت بين الآيات عند قفل الشاشة === */
+(function initBackgroundKeepAlive() {
+  const silentAudio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+  silentAudio.loop = true;
+  silentAudio.volume = 0.01;
+
+  audio.addEventListener('play', () => {
+    silentAudio.play().catch(() => {});
+  });
+
+  audio.addEventListener('pause', () => {
+    setTimeout(() => {
+      if (!state.isPlaying && audio.paused) {
+        silentAudio.pause();
+      }
+    }, 400);
+  });
+})();
+/* === تفعيل برواز الفاتحة وأول البقرة تلقائياً === */
+// ===== 1. تفعيل إطار التذهيب للفاتحة وأول البقرة =====
+(function setupOpeningFrame() {
+  const container = document.getElementById('ayahs-container');
+  if (!container) return;
+
+  function cleanArabic(str) {
+    return (str || '')
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي');
+  }
+
+  function checkOpeningPage() {
+    const cleanText = cleanArabic(container.innerText);
+    const isFatiha = cleanText.includes('الحمد لله رب العالمين') || cleanText.includes('سورة الفاتحة');
+    const isBaqaraStart = cleanText.includes('لا ريب فيه') || cleanText.includes('سورة البقرة');
+    container.classList.toggle('mushaf-opening-frame', isFatiha || isBaqaraStart);
+  }
+
+  const observer = new MutationObserver(checkOpeningPage);
+  observer.observe(container, { childList: true, subtree: true });
+  checkOpeningPage();
+})();
+
+// ===== 2. إذاعة القرآن الكريم (مصر + السعودية) =====
+(function setupQuranRadio() {
+  const btn = document.getElementById('quran-radio-btn');
+  const menu = document.getElementById('quran-radio-menu');
+  if (!btn || !menu) return;
+
+const stations = {
+    egypt: [
+      'https://stream.radiojar.com/8s5u5tpdtwzuv',
+      'https://n0e.radiojar.com/8s5u5tpdtwzuv',
+      'https://n0a.radiojar.com/8s5u5tpdtwzuv'
+    ],
+    saudi: [
+      'https://stream.radiojar.com/4wqre23fytzuv',
+      'https://backup.qurango.net/radio/mix'
+    ]
+  };
+
+  const radioAudio = new Audio();
+  let activeKey = null;
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.classList.toggle('open');
+  });
+
+  document.addEventListener('click', () => menu.classList.remove('open'));
+
+  function playFromList(urls, idx, label, stationKey) {
+    if (idx >= urls.length) {
+      btn.classList.remove('playing');
+      btn.innerHTML = '📻 إذاعة القرآن الكريم';
+      activeKey = null;
+      alert('تعذر الاتصال بالبث حالياً، جرب المحطة الأخرى أو حاول بعد قليل.');
+      return;
+    }
+    btn.innerHTML = '⏳ جاري التشغيل...';
+    radioAudio.src = urls[idx];
+    radioAudio.play().then(() => {
+      activeKey = stationKey;
+      btn.classList.add('playing');
+      btn.innerHTML = `🔊 ${label}`;
+      menu.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('active-station', b.dataset.station === stationKey);
+      });
+    }).catch(() => {
+      playFromList(urls, idx + 1, label, stationKey);
+    });
+  }
+
+  menu.querySelectorAll('button').forEach(item => {
+    item.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const key = item.dataset.station;
+      menu.classList.remove('open');
+
+      if (key === 'stop') {
+        radioAudio.pause();
+        radioAudio.src = '';
+        activeKey = null;
+        btn.classList.remove('playing');
+        btn.innerHTML = '📻 إذاعة القرآن الكريم';
+        menu.querySelectorAll('button').forEach(b => b.classList.remove('active-station'));
+      } else if (key === 'egypt') {
+        playFromList(stations.egypt, 0, 'إذاعة مصر', 'egypt');
+      } else if (key === 'saudi') {
+        playFromList(stations.saudi, 0, 'إذاعة السعودية', 'saudi');
+      }
+    });
+  });
+})();

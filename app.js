@@ -620,7 +620,29 @@ async function createReelCard(tab) {
   card.querySelector('.btn-copy')?.addEventListener('click', async e => { e.stopPropagation(); await navigator.clipboard.writeText(buildFullCaption(item)); showToast('تم نسخ النص والهوكات ✅'); });
 card.querySelector('.btn-share')?.addEventListener('click', async e => {
     e.stopPropagation();
-    const shareText = buildFullCaption(item);
+    const shareText = typeof buildFullCaption === 'function' ? buildFullCaption(item) : '';
+    const videoEl = card.querySelector('video.bg-video');
+    const videoSrc = videoEl?.currentSrc || videoEl?.src || item?.videoUrl || '';
+
+    // 1) لو في ملف فيديو مباشر متاح وجرب مشاركته كملف
+    if (videoSrc && navigator.share && navigator.canShare) {
+      try {
+        const res = await fetch(videoSrc, { mode: 'cors' });
+        if (res.ok) {
+          const blob = await res.blob();
+          const file = new File([blob], `SalamReel_${Date.now()}.mp4`, { type: blob.type || 'video/mp4' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: 'استوديو سَلَامْ', text: shareText, files: [file] });
+            showToast('✅ تمت مشاركة الفيديو!');
+            return;
+          }
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+
+    // 2) مشاركة نصية كـ fallback مضمون
     if (navigator.share) {
       try {
         await navigator.share({ title: 'استوديو سَلَامْ', text: shareText });
@@ -630,13 +652,32 @@ card.querySelector('.btn-share')?.addEventListener('click', async e => {
         if (err?.name === 'AbortError') return;
       }
     }
-    pendingShareData = { file: null, shareText, url: null, filename: `SalamReel_${Date.now()}.txt` };
+
+    pendingShareData = { file: null, shareText, url: videoSrc || null, filename: `SalamReel_${Date.now()}.txt` };
     shareModal?.classList.remove('hidden');
   });
 
-  card.querySelector('.btn-download')?.addEventListener('click', e => {
+  card.querySelector('.btn-download')?.addEventListener('click', async e => {
     e.stopPropagation();
-    const text = buildFullCaption(item);
+    const text = typeof buildFullCaption === 'function' ? buildFullCaption(item) : '';
+    const videoEl = card.querySelector('video.bg-video');
+    const videoSrc = videoEl?.currentSrc || videoEl?.src || item?.videoUrl || '';
+
+    // محاولة تحميل ملف الفيديو الأصلي لو متاح بدون حجب CORS
+    if (videoSrc) {
+      try {
+        const res = await fetch(videoSrc, { mode: 'cors' });
+        if (res.ok) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          triggerFileDownload(url, `SalamReel_${Date.now()}.mp4`);
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          return;
+        }
+      } catch (_) {}
+    }
+
+    // fallback: حفظ النص كما كان
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     triggerFileDownload(url, `SalamReel_${Date.now()}.txt`);
